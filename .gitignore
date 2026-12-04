@@ -1,3 +1,4 @@
+
 # Python
 __pycache__/
 *.py[cod]
@@ -11,13 +12,18 @@ __pycache__/
 # IDE
 .vscode/
 
-# SQLite database files
+# SQLite databases
 *.db
 *.sqlite
 *.sqlite3
 
+# Generated datasets and analysis outputs
+data/*
+!data/.gitkeep
+
 # Logs
 *.log
+logs/*
 
 # OS
 .DS_Store
