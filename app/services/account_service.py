@@ -16,6 +16,51 @@ def validate_amount(amount_paise):
         )
 
 
+def _record_inr_transaction(
+    connection,
+    transaction_type,
+    account_id,
+    amount_paise,
+):
+    external_reference = (
+        f"WW-{uuid.uuid4().hex[:12].upper()}"
+    )
+
+    connection.execute(
+        """
+        INSERT INTO transactions (
+            external_reference,
+            transaction_type,
+            source_account_id,
+            destination_account_id,
+            merchant_id,
+            amount_minor,
+            currency,
+            exchange_rate,
+            amount_inr_paise,
+            status,
+            transaction_date
+        )
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """,
+        (
+            external_reference,
+            transaction_type,
+            account_id,
+            None,
+            None,
+            amount_paise,
+            "INR",
+            None,
+            amount_paise,
+            "SUCCESS",
+            datetime.now().isoformat(timespec="seconds"),
+        ),
+    )
+
+    return external_reference
+
+
 def deposit(account_id, amount_paise):
     validate_amount(amount_paise)
 
@@ -26,7 +71,8 @@ def deposit(account_id, amount_paise):
             """
             UPDATE accounts
             SET balance_paise = balance_paise + ?
-            WHERE account_id = ? AND status = 'ACTIVE'
+            WHERE account_id = ?
+              AND status = 'ACTIVE'
             """,
             (amount_paise, account_id),
         )
@@ -36,7 +82,12 @@ def deposit(account_id, amount_paise):
                 "Account not found or account is not active."
             )
 
-        connection.commit()
+        _record_inr_transaction(
+            connection,
+            "DEPOSIT",
+            account_id,
+            amount_paise,
+        )
 
         result = connection.execute(
             """
@@ -46,6 +97,8 @@ def deposit(account_id, amount_paise):
             """,
             (account_id,),
         ).fetchone()
+
+        connection.commit()
 
         return result[0]
 
@@ -92,7 +145,12 @@ def withdraw(account_id, amount_paise):
 
             raise ValueError("Insufficient balance.")
 
-        connection.commit()
+        _record_inr_transaction(
+            connection,
+            "WITHDRAWAL",
+            account_id,
+            amount_paise,
+        )
 
         result = connection.execute(
             """
@@ -102,6 +160,8 @@ def withdraw(account_id, amount_paise):
             """,
             (account_id,),
         ).fetchone()
+
+        connection.commit()
 
         return result[0]
 

@@ -1,3 +1,4 @@
+
 CREATE TABLE IF NOT EXISTS customers (
     customer_id INTEGER PRIMARY KEY AUTOINCREMENT,
     full_name TEXT NOT NULL,
@@ -5,6 +6,7 @@ CREATE TABLE IF NOT EXISTS customers (
     phone TEXT NOT NULL UNIQUE,
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+
 
 CREATE TABLE IF NOT EXISTS accounts (
     account_id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -18,6 +20,7 @@ CREATE TABLE IF NOT EXISTS accounts (
         CHECK (status IN ('ACTIVE', 'FROZEN', 'CLOSED')),
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+
 
 CREATE TABLE IF NOT EXISTS customer_accounts (
     customer_id INTEGER NOT NULL,
@@ -34,6 +37,7 @@ CREATE TABLE IF NOT EXISTS customer_accounts (
         ON DELETE RESTRICT
 );
 
+
 CREATE TABLE IF NOT EXISTS merchants (
     merchant_id INTEGER PRIMARY KEY AUTOINCREMENT,
     merchant_name TEXT NOT NULL,
@@ -42,9 +46,9 @@ CREATE TABLE IF NOT EXISTS merchants (
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
+
 CREATE TABLE IF NOT EXISTS transactions (
     transaction_id INTEGER PRIMARY KEY AUTOINCREMENT,
-
     external_reference TEXT NOT NULL UNIQUE,
 
     transaction_type TEXT NOT NULL
@@ -52,7 +56,9 @@ CREATE TABLE IF NOT EXISTS transactions (
             transaction_type IN (
                 'PAYMENT',
                 'TRANSFER',
-                'REFUND'
+                'REFUND',
+                'DEPOSIT',
+                'WITHDRAWAL'
             )
         ),
 
@@ -81,7 +87,6 @@ CREATE TABLE IF NOT EXISTS transactions (
         ),
 
     transaction_date TEXT NOT NULL,
-
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     FOREIGN KEY (source_account_id)
@@ -94,44 +99,52 @@ CREATE TABLE IF NOT EXISTS transactions (
         REFERENCES merchants(merchant_id),
 
     CHECK (
-        (transaction_type = 'PAYMENT'
+        (
+            transaction_type = 'PAYMENT'
             AND merchant_id IS NOT NULL
-            AND destination_account_id IS NULL)
-
+            AND destination_account_id IS NULL
+        )
         OR
-
-        (transaction_type = 'TRANSFER'
+        (
+            transaction_type = 'TRANSFER'
             AND merchant_id IS NULL
             AND destination_account_id IS NOT NULL
-            AND destination_account_id != source_account_id)
-
+            AND destination_account_id != source_account_id
+        )
         OR
-
-        (transaction_type = 'REFUND'
+        (
+            transaction_type = 'REFUND'
             AND merchant_id IS NOT NULL
-            AND destination_account_id IS NULL)
+            AND destination_account_id IS NULL
+        )
+        OR
+        (
+            transaction_type IN ('DEPOSIT', 'WITHDRAWAL')
+            AND merchant_id IS NULL
+            AND destination_account_id IS NULL
+        )
     ),
 
     CHECK (
-        (currency = 'INR'
+        (
+            currency = 'INR'
             AND exchange_rate IS NULL
-            AND amount_inr_paise = amount_minor)
-
+            AND amount_inr_paise = amount_minor
+        )
         OR
-
-        (currency != 'INR'
+        (
+            currency != 'INR'
             AND exchange_rate > 0
-            AND amount_inr_paise > 0)
+            AND amount_inr_paise > 0
+        )
     )
 );
 
+
 CREATE TABLE IF NOT EXISTS fraud_alerts (
     alert_id INTEGER PRIMARY KEY AUTOINCREMENT,
-
     transaction_id INTEGER NOT NULL,
-
     alert_type TEXT NOT NULL,
-
     description TEXT NOT NULL,
 
     severity TEXT NOT NULL
@@ -141,7 +154,12 @@ CREATE TABLE IF NOT EXISTS fraud_alerts (
 
     status TEXT NOT NULL DEFAULT 'OPEN'
         CHECK (
-            status IN ('OPEN', 'INVESTIGATING', 'RESOLVED', 'DISMISSED')
+            status IN (
+                'OPEN',
+                'INVESTIGATING',
+                'RESOLVED',
+                'DISMISSED'
+            )
         ),
 
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
