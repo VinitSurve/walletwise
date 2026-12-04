@@ -2,6 +2,14 @@
 from app.database.connection import get_connection
 
 
+ALLOWED_TRANSITIONS = {
+    "OPEN": {"INVESTIGATING", "DISMISSED"},
+    "INVESTIGATING": {"RESOLVED", "DISMISSED"},
+    "RESOLVED": set(),
+    "DISMISSED": set(),
+}
+
+
 def detect_high_value_payment(
     transaction_id,
     threshold_paise,
@@ -43,7 +51,10 @@ def detect_high_value_payment(
         if transaction_type != "PAYMENT" or status != "SUCCESS":
             return None
 
-        if amount_inr_paise is None or amount_inr_paise < threshold_paise:
+        if (
+            amount_inr_paise is None
+            or amount_inr_paise < threshold_paise
+        ):
             return None
 
         alert_type = "HIGH_VALUE_PAYMENT"
@@ -114,6 +125,63 @@ def get_all_alerts():
             ORDER BY created_at DESC
             """
         ).fetchall()
+
+    finally:
+        connection.close()
+
+
+def update_alert_status(alert_id, new_status):
+    valid_statuses = {
+        "OPEN",
+        "INVESTIGATING",
+        "RESOLVED",
+        "DISMISSED",
+    }
+
+    if new_status not in valid_statuses:
+        raise ValueError("Invalid alert status.")
+
+    connection = get_connection()
+
+    try:
+        alert = connection.execute(
+            """
+            SELECT status
+            FROM fraud_alerts
+            WHERE alert_id = ?
+            """,
+            (alert_id,),
+        ).fetchone()
+
+        if alert is None:
+            raise ValueError("Fraud alert does not exist.")
+
+        current_status = alert[0]
+
+        if current_status == new_status:
+            return current_status
+
+        if new_status not in ALLOWED_TRANSITIONS[current_status]:
+            raise ValueError(
+                f"Cannot change alert status from "
+                f"{current_status} to {new_status}."
+            )
+
+        connection.execute(
+            """
+            UPDATE fraud_alerts
+            SET status = ?
+            WHERE alert_id = ?
+            """,
+            (new_status, alert_id),
+        )
+
+        connection.commit()
+        return new_status
+
+    except Exception:
+        connection.rollback()
+        raise
 
     finally:
         connection.close()
