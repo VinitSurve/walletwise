@@ -1,5 +1,3 @@
-import uuid
-from datetime import datetime
 from app.services.account_service import transfer
 from app.database.connection import get_connection
 

@@ -160,10 +160,6 @@ def clean_transactions():
     missing_date_count = int(missing_date_mask.sum())
     invalid_date_count = int(invalid_date_mask.sum())
 
-    invalid_date_total = int(
-        dataframe["transaction_date"].isna().sum()
-    )
-
     dataframe = dataframe.loc[
         dataframe["transaction_date"].notna()
     ].copy()

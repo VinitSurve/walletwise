@@ -22,7 +22,10 @@ def migrate_transaction_types():
 
         existing_schema = table_info[0]
 
-        if "'DEPOSIT'" in existing_schema and "'WITHDRAWAL'" in existing_schema:
+        if (
+            "'DEPOSIT'" in existing_schema
+            and "'WITHDRAWAL'" in existing_schema
+        ):
             print("Transaction types are already updated.")
             return
 

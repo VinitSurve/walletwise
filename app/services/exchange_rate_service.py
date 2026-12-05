@@ -1,3 +1,4 @@
+
 from decimal import Decimal, ROUND_HALF_UP
 
 from app.etl.frankfurter_client import FrankfurterClient
@@ -70,12 +71,15 @@ class ExchangeRateService:
         Example:
             USD 10.00 = 1000 cents.
         """
+
         if (
             not isinstance(amount_minor, int)
             or isinstance(amount_minor, bool)
             or amount_minor <= 0
         ):
-            raise ValueError("Amount must be a positive integer in minor units.")
+            raise ValueError(
+                "Amount must be a positive integer in minor units."
+            )
 
         source_currency = source_currency.upper()
 
