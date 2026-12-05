@@ -27,3 +27,9 @@ logs/*
 
 # OS
 .DS_Store
+
+# Test and coverage artifacts
+.coverage
+.coverage.*
+.pytest_cache/
+htmlcov/
