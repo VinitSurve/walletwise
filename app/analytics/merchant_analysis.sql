@@ -21,10 +21,8 @@ WITH merchant_totals AS (
         ON t.merchant_id = m.merchant_id
 
     WHERE
-        t.external_reference LIKE 'WW-SYN-%'
-        AND t.transaction_type = 'PAYMENT'
+        t.transaction_type = 'PAYMENT'
         AND t.status = 'SUCCESS'
-        AND t.currency = 'INR'
         AND t.amount_inr_paise IS NOT NULL
 
     GROUP BY
@@ -66,10 +64,7 @@ SELECT
     merchant_rank,
     all_merchant_total_paise,
 
-    ROUND(
-        total_value_paise * 100.0
-        / all_merchant_total_paise,
-        2
-    ) AS share_percentage
+    total_value_paise * 100.0
+    / all_merchant_total_paise AS share_percentage
 
 FROM ranked_merchants;

@@ -112,6 +112,16 @@ def run_sql_analytics():
         )
     )
 
+    sql_top20_share = float(sql_results["share_percentage"].sum())
+    pandas_top20_share = float(
+        pandas_results["share_percentage"].sum()
+    )
+
+    print(
+        "\nTop-20 share of total payment value: "
+        f"{sql_top20_share:.2f}%"
+    )
+
     comparison = sql_results.merge(
         pandas_results[
             [
@@ -154,8 +164,13 @@ def run_sql_analytics():
             (
                 comparison["share_percentage_sql"]
                 - comparison["share_percentage_pandas"]
-            ).abs() < 0.011
+            ).abs() < 1e-9
         ).all()
+    )
+
+    same_top20_share = (
+        same_merchants
+        and abs(sql_top20_share - pandas_top20_share) < 1e-9
     )
 
     print("\nPANDAS VS SQL VALIDATION")
@@ -165,12 +180,16 @@ def run_sql_analytics():
     print(f"Same transaction counts: {same_counts}")
     print(f"Same transaction values: {same_values}")
     print(f"Same percentage shares: {same_shares}")
+    print(f"SQL top-20 aggregate share: {sql_top20_share:.2f}%")
+    print(f"Pandas top-20 aggregate share: {pandas_top20_share:.2f}%")
+    print(f"Same top-20 aggregate share: {same_top20_share}")
 
     if all([
         same_merchants,
         same_counts,
         same_values,
         same_shares,
+        same_top20_share,
     ]):
         print("\nSUCCESS: Pandas and SQL results match.")
     else:

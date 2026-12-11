@@ -13,11 +13,11 @@ OUTPUT_FILE = PROJECT_ROOT / "data" / "merchant_analysis.csv"
 
 
 def analyze_transactions():
-    """Analyze successful merchant payments using original data."""
+    """Analyze successful merchant payments using INR-normalized values."""
 
     if not RAW_FILE.exists():
         raise FileNotFoundError(
-            "Raw dataset not found. Run the export script first."
+            "Raw dataset not found. Run the transaction export script first."
         )
 
     transactions = pd.read_csv(RAW_FILE)
@@ -38,7 +38,7 @@ def analyze_transactions():
     finally:
         connection.close()
 
-    # Standardize important text columns.
+    # Standardize transaction status and type.
     transactions["status"] = (
         transactions["status"]
         .astype("string")
@@ -53,14 +53,7 @@ def analyze_transactions():
         .str.upper()
     )
 
-    transactions["currency"] = (
-        transactions["currency"]
-        .astype("string")
-        .str.strip()
-        .str.upper()
-    )
-
-    # Convert monetary and ID columns to numeric values.
+    # Convert INR-normalized amounts and merchant IDs.
     transactions["amount_inr_paise"] = pd.to_numeric(
         transactions["amount_inr_paise"],
         errors="coerce",
@@ -76,23 +69,22 @@ def analyze_transactions():
         errors="raise",
     ).astype("Int64")
 
-    # Select successful INR merchant payments.
+    # Include all successful merchant payments with a valid INR value.
+    # This includes converted USD, EUR and GBP transactions.
     payments = transactions[
         (transactions["transaction_type"] == "PAYMENT")
         & (transactions["status"] == "SUCCESS")
-        & (transactions["currency"] == "INR")
-        & (transactions["amount_inr_paise"].notna())
-        & (transactions["merchant_id"].notna())
+        & transactions["amount_inr_paise"].notna()
+        & transactions["merchant_id"].notna()
     ].copy()
 
-    # Remove merchant_name from transactions to avoid
-    # merchant_name_x and merchant_name_y after merging.
+    # Avoid duplicate merchant-name columns after merging.
     payments = payments.drop(
         columns=["merchant_name"],
         errors="ignore",
     )
 
-    # Join transaction records with the merchant master table.
+    # Join transactions with the merchant master table.
     merged_data = payments.merge(
         merchants,
         on="merchant_id",
@@ -102,7 +94,8 @@ def analyze_transactions():
 
     if merged_data.empty:
         raise ValueError(
-            "No successful INR merchant payments were found."
+            "No successful merchant payments with INR-converted "
+            "values were found."
         )
 
     # Group transactions by merchant.
@@ -118,10 +111,15 @@ def analyze_transactions():
         )
     )
 
-    # Calculate total successful merchant-payment value.
+    # Calculate the denominator across ALL merchants before top-20 selection.
     total_payment_value = merchant_summary[
         "total_value_paise"
     ].sum()
+
+    if total_payment_value <= 0:
+        raise ValueError(
+            "Total successful merchant-payment value must be positive."
+        )
 
     # Calculate each merchant's percentage contribution.
     merchant_summary["share_percentage"] = (
@@ -136,12 +134,12 @@ def analyze_transactions():
         ascending=[False, True],
     ).reset_index(drop=True)
 
-    # Assign unique ranks.
+    # Assign unique merchant ranks.
     merchant_summary["merchant_rank"] = (
         merchant_summary.index + 1
     )
 
-    # Convert paise into rupees.
+    # Convert paise into rupees for display.
     merchant_summary["total_value_rupees"] = (
         merchant_summary["total_value_paise"] / 100
     )
@@ -153,7 +151,7 @@ def analyze_transactions():
     # Select the top 20 merchants.
     top_merchants = merchant_summary.head(20).copy()
 
-    # Save results.
+    # Save analysis results.
     OUTPUT_FILE.parent.mkdir(
         parents=True,
         exist_ok=True,
@@ -169,7 +167,10 @@ def analyze_transactions():
     print("=" * 65)
 
     print(f"Raw transaction records: {len(transactions)}")
-    print(f"Successful INR payments: {len(merged_data)}")
+    print(
+        f"Successful merchant payments included: "
+        f"{len(merged_data)}"
+    )
     print(f"Unique merchants analyzed: {len(merchant_summary)}")
 
     print(
@@ -193,8 +194,12 @@ def analyze_transactions():
         top_merchants[display_columns].to_string(
             index=False,
             formatters={
-                "total_value_rupees": lambda value: f"₹{value:,.2f}",
-                "share_percentage": lambda value: f"{value:.2f}%",
+                "total_value_rupees": (
+                    lambda value: f"₹{value:,.2f}"
+                ),
+                "share_percentage": (
+                    lambda value: f"{value:.2f}%"
+                ),
             },
         )
     )
