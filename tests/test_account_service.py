@@ -1,6 +1,12 @@
 import pytest
 
 from app.services.account_service import (
+    create_customer,
+    update_customer,
+    delete_customer,
+    create_account,
+    update_account_status,
+    delete_account,
     deposit,
     withdraw,
     transfer,
@@ -191,3 +197,55 @@ def test_payment_rejects_nonexistent_merchant(wallet_db):
 def test_invalid_amount_is_rejected(wallet_db, amount):
     with pytest.raises(ValueError, match="positive integer"):
         deposit(wallet_db["savings_id"], amount)
+
+
+def test_customer_and_account_crud_lifecycle(wallet_db):
+    cid = create_customer("Meera Nair", "meera@example.com", "9876501234")
+    update_customer(cid, full_name="Meera S. Nair")
+
+    # Duplicate email or phone must be rejected cleanly.
+    with pytest.raises(ValueError, match="already exists"):
+        create_customer("Other User", "meera@example.com", "9999999999")
+
+    # Create zero-balance savings account linked to customer.
+    aid = create_account(cid, "SAVINGS", 0)
+    assert update_account_status(aid, "FROZEN") == "FROZEN"
+
+    # Cannot deposit to frozen account; reactivate then transact.
+    with pytest.raises(ValueError, match="not active"):
+        deposit(aid, 1000)
+
+    assert update_account_status(aid, "ACTIVE") == "ACTIVE"
+    assert deposit(aid, 1000) == 1000
+
+    # Cannot delete account with balance or transaction history.
+    with pytest.raises(ValueError, match="non-zero balance"):
+        delete_account(aid)
+
+    withdraw(aid, 1000)
+    with pytest.raises(ValueError, match="existing transaction history"):
+        delete_account(aid)
+
+    # Cannot delete customer linked to existing account.
+    with pytest.raises(ValueError, match="linked to existing accounts"):
+        delete_customer(cid)
+
+    # An account with zero balance and no transactions CAN be deleted safely,
+    # after which its unlinked customer can also be deleted.
+    cid2 = create_customer("Temp User", "temp@example.com", "9876509999")
+    aid2 = create_account(cid2, "BUSINESS", 0)
+    delete_account(aid2)
+    delete_customer(cid2)
+
+    conn = wallet_db["connect"]()
+    try:
+        assert conn.execute(
+            "SELECT COUNT(*) FROM customers WHERE customer_id = ?",
+            (cid2,),
+        ).fetchone()[0] == 0
+        assert conn.execute(
+            "SELECT COUNT(*) FROM accounts WHERE account_id = ?",
+            (aid2,),
+        ).fetchone()[0] == 0
+    finally:
+        conn.close()

@@ -4,6 +4,12 @@ from decimal import Decimal, InvalidOperation
 
 from app.database.connection import get_connection
 from app.services.account_service import (
+    create_customer,
+    update_customer,
+    delete_customer,
+    create_account,
+    update_account_status,
+    delete_account,
     deposit,
     withdraw,
     transfer,
@@ -310,6 +316,97 @@ def handle_alert_status_update():
     print(f"Alert status updated to {new_status}.")
 
 
+def handle_register_customer():
+    full_name = input("Enter customer full name: ")
+    email = input("Enter customer email: ")
+    phone = input("Enter customer phone (digits only): ")
+
+    customer_id = create_customer(full_name, email, phone)
+    print(f"Customer registered successfully. Customer ID: {customer_id}")
+
+
+def handle_create_account():
+    customer_id = read_id("Enter customer ID: ")
+
+    print("Account types: 1. SAVINGS  2. BUSINESS")
+    type_choice = input("Choose account type (1 or 2): ").strip()
+    type_map = {"1": "SAVINGS", "2": "BUSINESS"}
+
+    if type_choice not in type_map:
+        raise ValueError("Invalid account type choice.")
+
+    opening_raw = input(
+        "Enter opening balance in rupees (press Enter for 0): "
+    ).strip()
+
+    if not opening_raw:
+        initial_balance_paise = 0
+    else:
+        try:
+            amount = Decimal(opening_raw)
+        except InvalidOperation:
+            raise ValueError("Please enter a valid amount.")
+
+        if not amount.is_finite() or amount < 0:
+            raise ValueError("Opening balance cannot be negative.")
+
+        if amount.as_tuple().exponent < -2:
+            raise ValueError("Amount can have at most two decimal places.")
+
+        initial_balance_paise = int(amount * 100)
+
+    account_id = create_account(
+        customer_id,
+        type_map[type_choice],
+        initial_balance_paise,
+    )
+    print(f"Account created successfully. Account ID: {account_id}")
+
+
+def handle_update_customer():
+    customer_id = read_id("Enter customer ID: ")
+    print("Leave a field blank to keep the existing value.")
+    full_name = input("New full name: ")
+    email = input("New email: ")
+    phone = input("New phone: ")
+
+    update_customer(customer_id, full_name, email, phone)
+    print("Customer details updated successfully.")
+
+
+def handle_update_account_status():
+    account_id = read_id("Enter account ID: ")
+    print("\nAvailable account statuses:")
+    print("1. ACTIVE")
+    print("2. FROZEN")
+    print("3. CLOSED")
+
+    choices = {
+        "1": "ACTIVE",
+        "2": "FROZEN",
+        "3": "CLOSED",
+    }
+    choice = input("Choose new status: ").strip()
+
+    if choice not in choices:
+        raise ValueError("Invalid status choice.")
+
+    updated = update_account_status(account_id, choices[choice])
+    print(f"Account status updated to {updated}.")
+
+
+def handle_delete_customer():
+    customer_id = read_id("Enter customer ID to delete: ")
+    delete_customer(customer_id)
+    print("Customer deleted successfully.")
+
+
+def handle_delete_account():
+    account_id = read_id("Enter account ID to delete: ")
+    delete_account(account_id)
+    print("Account deleted successfully.")
+
+
 def display_menu():
     print("\n" + "=" * 40)
     print("             WALLETWISE")
@@ -324,6 +421,12 @@ def display_menu():
     print("7.  View Transaction History")
     print("8.  View Fraud Alerts")
     print("9.  Update Fraud Alert Status")
+    print("10. Register Customer")
+    print("11. Create Wallet Account")
+    print("12. Update Customer Details")
+    print("13. Update Account Status")
+    print("14. Delete Unused Customer")
+    print("15. Delete Unused Account")
     print("0.  Exit")
     print("=" * 40)
 
@@ -339,6 +442,12 @@ def run_cli():
         "7": show_transactions,
         "8": show_fraud_alerts,
         "9": handle_alert_status_update,
+        "10": handle_register_customer,
+        "11": handle_create_account,
+        "12": handle_update_customer,
+        "13": handle_update_account_status,
+        "14": handle_delete_customer,
+        "15": handle_delete_account,
     }
 
     while True:
