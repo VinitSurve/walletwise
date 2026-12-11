@@ -230,7 +230,7 @@ def import_transaction(row, exchange_service):
 
         account = connection.execute(
             """
-            SELECT balance_paise
+            SELECT balance_paise, status
             FROM accounts
             WHERE account_id = ?
             """,
@@ -242,7 +242,13 @@ def import_transaction(row, exchange_service):
                 f"Account {account_id} does not exist."
             )
 
-        current_balance = account[0]
+        current_balance, account_status = account
+
+        if account_status != "ACTIVE":
+            raise ValueError(
+                f"Account {account_id} is not active "
+                f"(status: {account_status})."
+            )
 
         if current_balance < amount_inr_paise:
             raise ValueError(
@@ -300,6 +306,7 @@ def import_transaction(row, exchange_service):
             UPDATE accounts
             SET balance_paise = balance_paise - ?
             WHERE account_id = ?
+              AND status = 'ACTIVE'
               AND balance_paise >= ?
             """,
             (

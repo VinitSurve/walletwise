@@ -1,0 +1,4 @@
+external_reference,source_account_id,merchant_id,amount_minor,currency,status,transaction_date
+WW-FX-2026-0001,2,1,1000,USD,SUCCESS,2026-12-01
+WW-FX-2026-0002,2,1,500,EUR,SUCCESS,2026-12-01
+WW-FX-2026-0003,2,1,500,GBP,SUCCESS,2026-12-01

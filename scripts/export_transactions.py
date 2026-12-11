@@ -11,7 +11,7 @@ OUTPUT_PATH = PROJECT_ROOT / "data" / "transactions_raw.csv"
 
 
 def export_transactions():
-    """Export synthetic transactions from SQLite to a CSV file."""
+    """Export all transactions from SQLite to a CSV file."""
 
     connection = get_connection()
 
@@ -34,14 +34,16 @@ def export_transactions():
             FROM transactions AS t
             LEFT JOIN merchants AS m
                 ON t.merchant_id = m.merchant_id
-            WHERE t.external_reference LIKE 'WW-SYN-%'
             ORDER BY t.transaction_id
         """
 
-        dataframe = pd.read_sql_query(query, connection)
+        dataframe = pd.read_sql_query(
+            query,
+            connection,
+        )
 
         if dataframe.empty:
-            print("No synthetic transactions found.")
+            print("No transactions found.")
             return
 
         OUTPUT_PATH.parent.mkdir(
@@ -60,11 +62,19 @@ def export_transactions():
         print(f"Total columns: {len(dataframe.columns)}")
         print(f"Output file: {OUTPUT_PATH}")
 
+        print("\nTRANSACTIONS BY CURRENCY")
+
+        print(
+            dataframe.groupby("currency")
+            .size()
+            .to_string()
+        )
+
         print("\nDATASET PREVIEW")
         print(dataframe.head(5).to_string(index=False))
 
         print("\nDATASET INFORMATION")
-        print(dataframe.info())
+        dataframe.info()
 
     finally:
         connection.close()

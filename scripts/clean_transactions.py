@@ -10,7 +10,7 @@ DIRTY_FILE = PROJECT_ROOT / "data" / "transactions_dirty.csv"
 CLEAN_FILE = PROJECT_ROOT / "data" / "transactions_clean.csv"
 REPORT_FILE = PROJECT_ROOT / "data" / "cleaning_report.csv"
 
-VALID_CURRENCIES = {"INR", "USD"}
+VALID_CURRENCIES = {"INR", "USD", "EUR", "GBP"}
 VALID_STATUSES = {
     "SUCCESS",
     "FAILED",
@@ -70,6 +70,10 @@ def clean_transactions():
     invalid_amount_mask = (
         dataframe["amount_minor"].isna()
         | (dataframe["amount_minor"] <= 0)
+        | (
+            dataframe["amount_minor"].notna()
+            & (dataframe["amount_minor"] % 1 != 0)
+        )
     )
 
     invalid_amount_count = int(invalid_amount_mask.sum())
@@ -176,7 +180,30 @@ def clean_transactions():
         "Removed dates that could not be converted to datetime.",
     )
 
-    # 6. Validate other essential fields.
+    # 6. Validate other essential fields before casting types.
+    for id_column in ("transaction_id", "source_account_id"):
+        dataframe[id_column] = pd.to_numeric(
+            dataframe[id_column],
+            errors="coerce",
+        )
+        non_integer_mask = (
+            dataframe[id_column].notna()
+            & (dataframe[id_column] % 1 != 0)
+        )
+        dataframe.loc[non_integer_mask, id_column] = pd.NA
+
+    for text_column in ("external_reference", "transaction_type"):
+        dataframe[text_column] = (
+            dataframe[text_column]
+            .astype("string")
+            .str.strip()
+            .replace("", pd.NA)
+        )
+
+    dataframe["transaction_type"] = (
+        dataframe["transaction_type"].str.upper()
+    )
+
     required_columns = [
         "transaction_id",
         "external_reference",
@@ -241,21 +268,43 @@ def clean_transactions():
         "amount_minor",
     ].astype("Float64")
 
-    # Do not pretend a foreign-currency amount is already INR.
     dataframe.loc[
-        foreign_mask,
+        inr_mask,
+        "exchange_rate",
+    ] = pd.NA
+
+    converted_foreign_mask = (
+        foreign_mask
+        & dataframe["exchange_rate"].notna()
+        & (dataframe["exchange_rate"] > 0)
+        & dataframe["amount_inr_paise"].notna()
+        & (dataframe["amount_inr_paise"] > 0)
+    )
+
+    unconverted_foreign_mask = (
+        foreign_mask & ~converted_foreign_mask
+    )
+
+    # Do not pretend an unconverted foreign amount is already INR.
+    dataframe.loc[
+        unconverted_foreign_mask,
         "amount_inr_paise",
     ] = pd.NA
 
     dataframe.loc[
-        foreign_mask,
+        unconverted_foreign_mask,
         "exchange_rate",
     ] = pd.NA
 
     dataframe["conversion_status"] = "NOT_REQUIRED"
 
     dataframe.loc[
-        foreign_mask,
+        converted_foreign_mask,
+        "conversion_status",
+    ] = "CONVERTED"
+
+    dataframe.loc[
+        unconverted_foreign_mask,
         "conversion_status",
     ] = "PENDING_RATE"
 
