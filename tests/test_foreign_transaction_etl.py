@@ -2,6 +2,7 @@
 import logging
 import sqlite3
 from decimal import Decimal
+from pathlib import Path
 
 import pandas as pd
 import pytest
@@ -11,11 +12,22 @@ import scripts.import_foreign_transactions as etl
 
 @pytest.fixture
 def test_database(monkeypatch):
-    """Create a temporary shared in-memory SQLite database."""
+    """Create a temporary shared in-memory DB using production DDL."""
 
     database_uri = (
         "file:walletwise_test?mode=memory&cache=shared"
     )
+
+    project_root = Path(__file__).resolve().parents[1]
+    schema_sql = (
+        project_root / "app" / "database" / "schema.sql"
+    ).read_text(encoding="utf-8")
+    etl_history_sql = (
+        project_root / "app" / "etl" / "etl_history.sql"
+    ).read_text(encoding="utf-8")
+    exchange_rates_sql = (
+        project_root / "app" / "etl" / "exchange_rates.sql"
+    ).read_text(encoding="utf-8")
 
     anchor = sqlite3.connect(
         database_uri,
@@ -24,67 +36,19 @@ def test_database(monkeypatch):
 
     anchor.execute("PRAGMA foreign_keys = ON")
 
-    anchor.executescript(
+    anchor.executescript(schema_sql)
+    anchor.executescript(etl_history_sql)
+    anchor.executescript(exchange_rates_sql)
+
+    anchor.execute(
         """
-        CREATE TABLE accounts (
-            account_id INTEGER PRIMARY KEY,
-            balance_paise INTEGER NOT NULL
-                CHECK (balance_paise >= 0)
-        );
-
-        CREATE TABLE merchants (
-            merchant_id INTEGER PRIMARY KEY
-        );
-
-        CREATE TABLE transactions (
-            transaction_id INTEGER PRIMARY KEY AUTOINCREMENT,
-            external_reference TEXT NOT NULL UNIQUE,
-            transaction_type TEXT NOT NULL,
-            source_account_id INTEGER NOT NULL,
-            destination_account_id INTEGER,
-            merchant_id INTEGER,
-            amount_minor INTEGER NOT NULL,
-            currency TEXT NOT NULL,
-            exchange_rate REAL,
-            amount_inr_paise INTEGER NOT NULL,
-            status TEXT NOT NULL,
-            transaction_date TEXT NOT NULL,
-
-            FOREIGN KEY (source_account_id)
-                REFERENCES accounts(account_id),
-
-            FOREIGN KEY (merchant_id)
-                REFERENCES merchants(merchant_id)
-        );
-
-        CREATE TABLE etl_runs (
-            run_id INTEGER PRIMARY KEY AUTOINCREMENT,
-            source_file TEXT NOT NULL,
-            started_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-            completed_at TEXT,
-            status TEXT NOT NULL,
-            total_rows INTEGER NOT NULL DEFAULT 0,
-            imported_rows INTEGER NOT NULL DEFAULT 0,
-            skipped_rows INTEGER NOT NULL DEFAULT 0,
-            failed_rows INTEGER NOT NULL DEFAULT 0,
-            error_summary TEXT
-        );
-
-        CREATE TABLE etl_run_items (
-            item_id INTEGER PRIMARY KEY AUTOINCREMENT,
-            run_id INTEGER NOT NULL,
-            row_number INTEGER NOT NULL,
-            external_reference TEXT,
-            outcome TEXT NOT NULL,
-            message TEXT,
-            processed_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-
-            FOREIGN KEY (run_id)
-                REFERENCES etl_runs(run_id)
-                ON DELETE CASCADE,
-
-            UNIQUE (run_id, row_number)
-        );
+        INSERT INTO accounts (
+            account_id,
+            account_type,
+            balance_paise,
+            status
+        )
+        VALUES (1, 'SAVINGS', 200000, 'ACTIVE')
         """
     )
 
@@ -92,16 +56,34 @@ def test_database(monkeypatch):
         """
         INSERT INTO accounts (
             account_id,
-            balance_paise
+            account_type,
+            balance_paise,
+            status
         )
-        VALUES (1, 200000)
+        VALUES (2, 'BUSINESS', 200000, 'FROZEN')
         """
     )
 
     anchor.execute(
         """
-        INSERT INTO merchants (merchant_id)
-        VALUES (1)
+        INSERT INTO accounts (
+            account_id,
+            account_type,
+            balance_paise,
+            status
+        )
+        VALUES (3, 'SAVINGS', 200000, 'CLOSED')
+        """
+    )
+
+    anchor.execute(
+        """
+        INSERT INTO merchants (
+            merchant_id,
+            merchant_name,
+            category
+        )
+        VALUES (1, 'Test Merchant', 'E-COMMERCE')
         """
     )
 
@@ -201,7 +183,7 @@ def insert_existing_transaction(connection):
         database.close()
 
 
-def get_balance(connection):
+def get_balance(connection, account_id=1):
     database = connection()
 
     try:
@@ -209,8 +191,9 @@ def get_balance(connection):
             """
             SELECT balance_paise
             FROM accounts
-            WHERE account_id = 1
-            """
+            WHERE account_id = ?
+            """,
+            (account_id,),
         ).fetchone()[0]
 
     finally:
@@ -465,6 +448,128 @@ def test_etl_continues_after_failed_row(
         ]
 
         assert get_balance(test_database) == 107750
+
+    finally:
+        database.close()
+
+
+@pytest.mark.parametrize("account_id", [2, 3])
+def test_inactive_account_is_rejected(
+    test_database,
+    fake_exchange_service,
+    account_id,
+):
+    """FROZEN and CLOSED accounts must not accept ETL payments."""
+
+    original_balance = get_balance(test_database, account_id)
+
+    with pytest.raises(ValueError, match="not active"):
+        etl.import_transaction(
+            {
+                "external_reference": f"WW-INACTIVE-{account_id}",
+                "source_account_id": str(account_id),
+                "merchant_id": "1",
+                "amount_minor": "1000",
+                "currency": "USD",
+                "status": "SUCCESS",
+                "transaction_date": "2026-12-01",
+            },
+            fake_exchange_service,
+        )
+
+    assert get_balance(test_database, account_id) == original_balance
+
+    database = test_database()
+
+    try:
+        count = database.execute(
+            """
+            SELECT COUNT(*)
+            FROM transactions
+            WHERE external_reference = ?
+            """,
+            (f"WW-INACTIVE-{account_id}",),
+        ).fetchone()[0]
+
+        assert count == 0
+
+    finally:
+        database.close()
+
+
+def test_failed_etl_rows_leave_no_transaction_or_balance_changes(
+    test_database,
+    tmp_path,
+    monkeypatch,
+):
+    """Failed rows (inactive or underfunded) must leave DB clean."""
+
+    csv_file = tmp_path / "failed_rows.csv"
+
+    dataframe = pd.DataFrame(
+        [
+            {
+                "external_reference": "WW-FROZEN-FAIL",
+                "source_account_id": "2",
+                "merchant_id": "1",
+                "amount_minor": "1000",
+                "currency": "USD",
+                "status": "SUCCESS",
+                "transaction_date": "2026-12-01",
+            },
+            {
+                "external_reference": "WW-INSUFF-FAIL",
+                "source_account_id": "1",
+                "merchant_id": "1",
+                "amount_minor": "5000",
+                "currency": "USD",
+                "status": "SUCCESS",
+                "transaction_date": "2026-12-01",
+            },
+        ]
+    )
+
+    dataframe.to_csv(csv_file, index=False)
+
+    monkeypatch.setattr(etl, "INPUT_FILE", csv_file)
+    monkeypatch.setattr(
+        etl,
+        "ExchangeRateService",
+        FakeExchangeRateService,
+    )
+
+    test_logger = logging.getLogger("walletwise.test_etl_failures")
+    test_logger.handlers.clear()
+    test_logger.addHandler(logging.NullHandler())
+    monkeypatch.setattr(
+        etl,
+        "configure_etl_logging",
+        lambda: test_logger,
+    )
+
+    etl.main()
+
+    assert get_balance(test_database, 1) == 200000
+    assert get_balance(test_database, 2) == 200000
+
+    database = test_database()
+
+    try:
+        txn_count = database.execute(
+            "SELECT COUNT(*) FROM transactions"
+        ).fetchone()[0]
+        assert txn_count == 0
+
+        run = database.execute(
+            """
+            SELECT status, total_rows, imported_rows,
+                   skipped_rows, failed_rows
+            FROM etl_runs
+            ORDER BY run_id DESC
+            LIMIT 1
+            """
+        ).fetchone()
+        assert run == ("FAILED", 2, 0, 0, 2)
 
     finally:
         database.close()
