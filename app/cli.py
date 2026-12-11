@@ -343,7 +343,11 @@ def run_cli():
 
     while True:
         display_menu()
-        choice = input("Enter your choice: ").strip()
+        try:
+            choice = input("Enter your choice: ").strip()
+        except (KeyboardInterrupt, EOFError):
+            print("\nOperation cancelled.")
+            break
 
         if choice == "0":
             print("Thank you for using WalletWise.")
@@ -361,6 +365,6 @@ def run_cli():
             print(f"Operation failed: {error}")
         except sqlite3.Error as error:
             print(f"Database error: {error}")
-        except KeyboardInterrupt:
+        except (KeyboardInterrupt, EOFError):
             print("\nOperation cancelled.")
             break

@@ -20,6 +20,7 @@ __pycache__/
 # Generated datasets and analysis outputs
 data/*
 !data/.gitkeep
+!data/foreign_transactions.csv
 
 # Logs
 *.log
