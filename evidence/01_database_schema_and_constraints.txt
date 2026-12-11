@@ -1,0 +1,218 @@
+=== 1. LIVE DATABASE INSPECTION (data/walletwise.db, read-only) ===
+SQLite connection default PRAGMA foreign_keys (before app connection): 0
+app.database.connection.get_connection() PRAGMA foreign_keys: 1
+
+--- Schema Objects in sqlite_master ---
+  index    | idx_etl_run_items_run_id               | table=etl_run_items
+  index    | idx_etl_runs_started_at                | table=etl_runs
+  index    | idx_transactions_merchant_analytics    | table=transactions
+  table    | accounts                               | table=accounts
+  table    | customer_accounts                      | table=customer_accounts
+  table    | customers                              | table=customers
+  table    | etl_run_items                          | table=etl_run_items
+  table    | etl_runs                               | table=etl_runs
+  table    | exchange_rates                         | table=exchange_rates
+  table    | fraud_alerts                           | table=fraud_alerts
+  table    | merchants                              | table=merchants
+  table    | transactions                           | table=transactions
+  trigger  | trg_validate_transaction_fx_insert     | table=transactions
+  trigger  | trg_validate_transaction_fx_update     | table=transactions
+  view     | v_merchant_transaction_analysis        | table=v_merchant_transaction_analysis
+
+--- Table Row Counts ---
+  accounts            : 102
+  customer_accounts   : 103
+  customers           : 103
+  etl_run_items       : 6
+  etl_runs            : 2
+  exchange_rates      : 3
+  fraud_alerts        : 1
+  merchants           : 25
+  transactions        : 1007
+
+--- Table Columns & Foreign Keys ---
+
+Table: accounts
+  col 0: account_id INTEGER | notnull=False | default=None | pk=1
+  col 1: account_type TEXT | notnull=True | default=None | pk=0
+  col 2: balance_paise INTEGER | notnull=True | default=0 | pk=0
+  col 3: currency TEXT | notnull=True | default='INR' | pk=0
+  col 4: status TEXT | notnull=True | default='ACTIVE' | pk=0
+  col 5: created_at TEXT | notnull=True | default=CURRENT_TIMESTAMP | pk=0
+
+Table: customer_accounts
+  col 0: customer_id INTEGER | notnull=True | default=None | pk=1
+  col 1: account_id INTEGER | notnull=True | default=None | pk=2
+  FK: account_id -> accounts(account_id) ON UPDATE NO ACTION ON DELETE RESTRICT
+  FK: customer_id -> customers(customer_id) ON UPDATE NO ACTION ON DELETE RESTRICT
+
+Table: customers
+  col 0: customer_id INTEGER | notnull=False | default=None | pk=1
+  col 1: full_name TEXT | notnull=True | default=None | pk=0
+  col 2: email TEXT | notnull=True | default=None | pk=0
+  col 3: phone TEXT | notnull=True | default=None | pk=0
+  col 4: created_at TEXT | notnull=True | default=CURRENT_TIMESTAMP | pk=0
+
+Table: etl_run_items
+  col 0: item_id INTEGER | notnull=False | default=None | pk=1
+  col 1: run_id INTEGER | notnull=True | default=None | pk=0
+  col 2: row_number INTEGER | notnull=True | default=None | pk=0
+  col 3: external_reference TEXT | notnull=False | default=None | pk=0
+  col 4: outcome TEXT | notnull=True | default=None | pk=0
+  col 5: message TEXT | notnull=False | default=None | pk=0
+  col 6: processed_at TEXT | notnull=True | default=CURRENT_TIMESTAMP | pk=0
+  FK: run_id -> etl_runs(run_id) ON UPDATE NO ACTION ON DELETE CASCADE
+
+Table: etl_runs
+  col 0: run_id INTEGER | notnull=False | default=None | pk=1
+  col 1: source_file TEXT | notnull=True | default=None | pk=0
+  col 2: started_at TEXT | notnull=True | default=CURRENT_TIMESTAMP | pk=0
+  col 3: completed_at TEXT | notnull=False | default=None | pk=0
+  col 4: status TEXT | notnull=True | default=None | pk=0
+  col 5: total_rows INTEGER | notnull=True | default=0 | pk=0
+  col 6: imported_rows INTEGER | notnull=True | default=0 | pk=0
+  col 7: skipped_rows INTEGER | notnull=True | default=0 | pk=0
+  col 8: failed_rows INTEGER | notnull=True | default=0 | pk=0
+  col 9: error_summary TEXT | notnull=False | default=None | pk=0
+
+Table: exchange_rates
+  col 0: exchange_rate_id INTEGER | notnull=False | default=None | pk=1
+  col 1: base_currency TEXT | notnull=True | default=None | pk=0
+  col 2: quote_currency TEXT | notnull=True | default=None | pk=0
+  col 3: requested_date TEXT | notnull=True | default=None | pk=0
+  col 4: rate_date TEXT | notnull=True | default=None | pk=0
+  col 5: exchange_rate REAL | notnull=True | default=None | pk=0
+  col 6: provider TEXT | notnull=True | default='Frankfurter' | pk=0
+  col 7: fetched_at TEXT | notnull=True | default=CURRENT_TIMESTAMP | pk=0
+
+Table: fraud_alerts
+  col 0: alert_id INTEGER | notnull=False | default=None | pk=1
+  col 1: transaction_id INTEGER | notnull=True | default=None | pk=0
+  col 2: alert_type TEXT | notnull=True | default=None | pk=0
+  col 3: description TEXT | notnull=True | default=None | pk=0
+  col 4: severity TEXT | notnull=True | default=None | pk=0
+  col 5: status TEXT | notnull=True | default='OPEN' | pk=0
+  col 6: created_at TEXT | notnull=True | default=CURRENT_TIMESTAMP | pk=0
+  FK: transaction_id -> transactions(transaction_id) ON UPDATE NO ACTION ON DELETE RESTRICT
+
+Table: merchants
+  col 0: merchant_id INTEGER | notnull=False | default=None | pk=1
+  col 1: merchant_name TEXT | notnull=True | default=None | pk=0
+  col 2: category TEXT | notnull=True | default=None | pk=0
+  col 3: email TEXT | notnull=False | default=None | pk=0
+  col 4: created_at TEXT | notnull=True | default=CURRENT_TIMESTAMP | pk=0
+
+Table: transactions
+  col 0: transaction_id INTEGER | notnull=False | default=None | pk=1
+  col 1: external_reference TEXT | notnull=True | default=None | pk=0
+  col 2: transaction_type TEXT | notnull=True | default=None | pk=0
+  col 3: source_account_id INTEGER | notnull=True | default=None | pk=0
+  col 4: destination_account_id INTEGER | notnull=False | default=None | pk=0
+  col 5: merchant_id INTEGER | notnull=False | default=None | pk=0
+  col 6: amount_minor INTEGER | notnull=True | default=None | pk=0
+  col 7: currency TEXT | notnull=True | default=None | pk=0
+  col 8: exchange_rate REAL | notnull=False | default=None | pk=0
+  col 9: amount_inr_paise INTEGER | notnull=False | default=None | pk=0
+  col 10: status TEXT | notnull=True | default=None | pk=0
+  col 11: transaction_date TEXT | notnull=True | default=None | pk=0
+  col 12: created_at TEXT | notnull=True | default=CURRENT_TIMESTAMP | pk=0
+  FK: merchant_id -> merchants(merchant_id) ON UPDATE NO ACTION ON DELETE NO ACTION
+  FK: destination_account_id -> accounts(account_id) ON UPDATE NO ACTION ON DELETE NO ACTION
+  FK: source_account_id -> accounts(account_id) ON UPDATE NO ACTION ON DELETE NO ACTION
+
+=== 2. ISOLATED TEMP-DB CONSTRAINT, FK & MIGRATION VERIFICATION ===
+
+Running migrations (Pass 1):
+Database created successfully!
+Transaction types are already updated.
+EXCHANGE RATE MIGRATION COMPLETED
+---------------------------------------------
+Table created: exchange_rates
+
+TABLE COLUMNS
+exchange_rate_id | INTEGER | NOT NULL: False
+base_currency | TEXT | NOT NULL: True
+quote_currency | TEXT | NOT NULL: True
+requested_date | TEXT | NOT NULL: True
+rate_date | TEXT | NOT NULL: True
+exchange_rate | REAL | NOT NULL: True
+provider | TEXT | NOT NULL: True
+fetched_at | TEXT | NOT NULL: True
+
+ETL HISTORY MIGRATION
+=============================================
+etl_runs: CREATED
+etl_run_items: CREATED
+
+MIGRATION COMPLETED SUCCESSFULLY
+
+TRANSACTION FX VALIDATION MIGRATION
+=============================================
+Existing transactions checked: PASSED
+INSERT validation trigger: CREATED
+UPDATE validation trigger: CREATED
+
+MIGRATION COMPLETED SUCCESSFULLY
+
+Re-running init_db + migrations (Pass 2 - Idempotency Check):
+Database created successfully!
+Transaction types are already updated.
+EXCHANGE RATE MIGRATION COMPLETED
+---------------------------------------------
+Table created: exchange_rates
+
+TABLE COLUMNS
+exchange_rate_id | INTEGER | NOT NULL: False
+base_currency | TEXT | NOT NULL: True
+quote_currency | TEXT | NOT NULL: True
+requested_date | TEXT | NOT NULL: True
+rate_date | TEXT | NOT NULL: True
+exchange_rate | REAL | NOT NULL: True
+provider | TEXT | NOT NULL: True
+fetched_at | TEXT | NOT NULL: True
+
+ETL HISTORY MIGRATION
+=============================================
+etl_runs: CREATED
+etl_run_items: CREATED
+
+MIGRATION COMPLETED SUCCESSFULLY
+
+TRANSACTION FX VALIDATION MIGRATION
+=============================================
+Existing transactions checked: PASSED
+INSERT validation trigger: CREATED
+UPDATE validation trigger: CREATED
+
+MIGRATION COMPLETED SUCCESSFULLY
+
+Constraint Enforcement Checks:
+  REJECTED (IntegrityError: FOREIGN KEY constraint failed): FK violation: nonexistent customer in customer_accounts
+  REJECTED (IntegrityError: FOREIGN KEY constraint failed): ON DELETE RESTRICT: delete referenced customer
+  REJECTED (IntegrityError: CHECK constraint failed: balance_paise >= 0): CHECK violation: negative account balance
+  REJECTED (IntegrityError: CHECK constraint failed: (
+            transaction_type = 'PAYMENT'
+            AND merchant_id IS NOT NULL
+            AND destination_account_id IS NULL
+        )
+        OR
+        (
+            transaction_type = 'TRANSFER'
+            AND merchant_id IS NULL
+            AND destination_account_id IS NOT NULL
+            AND destination_account_id != source_account_id
+        )
+        OR
+        (
+            transaction_type = 'REFUND'
+            AND merchant_id IS NOT NULL
+            AND destination_account_id IS NULL
+        )
+        OR
+        (
+            transaction_type IN ('DEPOSIT', 'WITHDRAWAL')
+            AND merchant_id IS NULL
+            AND destination_account_id IS NULL
+        )): CHECK violation: transfer to same account
+  REJECTED (IntegrityError: Invalid transaction currency conversion): Trigger/CHECK violation: INR with exchange_rate
+  REJECTED (IntegrityError: Invalid transaction currency conversion): Trigger/CHECK violation: USD missing rate

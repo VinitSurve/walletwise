@@ -1,0 +1,115 @@
+=== 1. PYTEST SUITE (.venv/bin/python -m pytest -v) ===
+============================= test session starts ==============================
+platform darwin -- Python 3.14.7, pytest-9.2.0, pluggy-1.7.0 -- /Users/vinit/Vinit/ITM/Python/Major Project/wallestwise/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /Users/vinit/Vinit/ITM/Python/Major Project/wallestwise
+configfile: pytest.ini
+testpaths: tests
+plugins: Faker-40.69.0, cov-7.1.0
+collecting ... collected 55 items
+
+tests/test_account_repository.py::test_get_savings_wallet PASSED         [  1%]
+tests/test_account_repository.py::test_get_business_wallet PASSED        [  3%]
+tests/test_account_repository.py::test_get_nonexistent_account PASSED    [  5%]
+tests/test_account_service.py::test_deposit_updates_balance_and_history PASSED [  7%]
+tests/test_account_service.py::test_withdraw_updates_balance_and_history PASSED [  9%]
+tests/test_account_service.py::test_withdraw_prevents_insufficient_balance PASSED [ 10%]
+tests/test_account_service.py::test_transfer_updates_both_accounts PASSED [ 12%]
+tests/test_account_service.py::test_transfer_rolls_back_if_destination_is_inactive PASSED [ 14%]
+tests/test_account_service.py::test_transfer_rejects_same_account PASSED [ 16%]
+tests/test_account_service.py::test_merchant_payment_updates_balance_and_history PASSED [ 18%]
+tests/test_account_service.py::test_payment_rejects_nonexistent_merchant PASSED [ 20%]
+tests/test_account_service.py::test_invalid_amount_is_rejected[0] PASSED [ 21%]
+tests/test_account_service.py::test_invalid_amount_is_rejected[-100] PASSED [ 23%]
+tests/test_account_service.py::test_invalid_amount_is_rejected[1.5] PASSED [ 25%]
+tests/test_account_service.py::test_invalid_amount_is_rejected[True] PASSED [ 27%]
+tests/test_account_service.py::test_invalid_amount_is_rejected[100] PASSED [ 29%]
+tests/test_analytics.py::test_top20_aggregate_share_matches_between_sql_and_pandas PASSED [ 30%]
+tests/test_clean_transactions.py::test_clean_transactions_handles_all_dirty_cases PASSED [ 32%]
+tests/test_cli.py::test_cli_handles_invalid_inputs_and_deposit PASSED    [ 34%]
+tests/test_cli.py::test_cli_exits_cleanly_on_eof PASSED                  [ 36%]
+tests/test_exchange_rate_service.py::test_frankfurter_parses_decimal_rate PASSED [ 38%]
+tests/test_exchange_rate_service.py::test_frankfurter_retries_on_503_and_succeeds PASSED [ 40%]
+tests/test_exchange_rate_service.py::test_frankfurter_timeout_raises_api_error PASSED [ 41%]
+tests/test_exchange_rate_service.py::test_frankfurter_rejects_invalid_or_error_responses[response0] PASSED [ 43%]
+tests/test_exchange_rate_service.py::test_frankfurter_rejects_invalid_or_error_responses[response1] PASSED [ 45%]
+tests/test_exchange_rate_service.py::test_frankfurter_rejects_invalid_or_error_responses[response2] PASSED [ 47%]
+tests/test_exchange_rate_service.py::test_frankfurter_rejects_invalid_or_error_responses[response3] PASSED [ 49%]
+tests/test_exchange_rate_service.py::test_frankfurter_rejects_invalid_or_error_responses[response4] PASSED [ 50%]
+tests/test_exchange_rate_service.py::test_frankfurter_rejects_bad_currency_or_date PASSED [ 52%]
+tests/test_exchange_rate_service.py::test_exchange_rate_service_rounding_and_cache PASSED [ 54%]
+tests/test_exchange_rate_service.py::test_exchange_rate_service_internal_and_validation PASSED [ 56%]
+tests/test_foreign_transaction_etl.py::test_load_and_transform_csv PASSED [ 58%]
+tests/test_foreign_transaction_etl.py::test_successful_transaction_import PASSED [ 60%]
+tests/test_foreign_transaction_etl.py::test_duplicate_transaction_is_skipped PASSED [ 61%]
+tests/test_foreign_transaction_etl.py::test_insufficient_balance_does_not_insert_transaction PASSED [ 63%]
+tests/test_foreign_transaction_etl.py::test_etl_continues_after_failed_row PASSED [ 65%]
+tests/test_foreign_transaction_etl.py::test_inactive_account_is_rejected[2] PASSED [ 67%]
+tests/test_foreign_transaction_etl.py::test_inactive_account_is_rejected[3] PASSED [ 69%]
+tests/test_foreign_transaction_etl.py::test_failed_etl_rows_leave_no_transaction_or_balance_changes PASSED [ 70%]
+tests/test_fraud_service.py::test_detect_high_value_payment PASSED       [ 72%]
+tests/test_fraud_service.py::test_duplicate_alert_is_not_created PASSED  [ 74%]
+tests/test_fraud_service.py::test_nonqualifying_transactions_do_not_create_alerts[DEPOSIT-SUCCESS-100000] PASSED [ 76%]
+tests/test_fraud_service.py::test_nonqualifying_transactions_do_not_create_alerts[PAYMENT-FAILED-100000] PASSED [ 78%]
+tests/test_fraud_service.py::test_nonqualifying_transactions_do_not_create_alerts[PAYMENT-SUCCESS-10000] PASSED [ 80%]
+tests/test_fraud_service.py::test_nonexistent_transaction_is_rejected PASSED [ 81%]
+tests/test_fraud_service.py::test_invalid_threshold_is_rejected[0] PASSED [ 83%]
+tests/test_fraud_service.py::test_invalid_threshold_is_rejected[-100] PASSED [ 85%]
+tests/test_fraud_service.py::test_invalid_threshold_is_rejected[1.5] PASSED [ 87%]
+tests/test_fraud_service.py::test_invalid_threshold_is_rejected[True] PASSED [ 89%]
+tests/test_fraud_service.py::test_invalid_threshold_is_rejected[50000] PASSED [ 90%]
+tests/test_fraud_service.py::test_invalid_severity_is_rejected PASSED    [ 92%]
+tests/test_fraud_service.py::test_valid_alert_status_transitions PASSED  [ 94%]
+tests/test_fraud_service.py::test_invalid_alert_status_transition_is_rejected PASSED [ 96%]
+tests/test_fraud_service.py::test_terminal_alert_cannot_be_reopened PASSED [ 98%]
+tests/test_fraud_service.py::test_nonexistent_alert_is_rejected PASSED   [100%]
+
+============================== 55 passed in 0.41s ==============================
+
+=== 2. PYTEST COVERAGE (.venv/bin/python -m pytest --cov=app --cov-report=term-missing) ===
+============================= test session starts ==============================
+platform darwin -- Python 3.14.7, pytest-9.2.0, pluggy-1.7.0
+rootdir: /Users/vinit/Vinit/ITM/Python/Major Project/wallestwise
+configfile: pytest.ini
+testpaths: tests
+plugins: Faker-40.69.0, cov-7.1.0
+collected 55 items
+
+tests/test_account_repository.py ...                                     [  5%]
+tests/test_account_service.py .............                              [ 29%]
+tests/test_analytics.py .                                                [ 30%]
+tests/test_clean_transactions.py .                                       [ 32%]
+tests/test_cli.py ..                                                     [ 36%]
+tests/test_exchange_rate_service.py ...........                          [ 56%]
+tests/test_foreign_transaction_etl.py ........                           [ 70%]
+tests/test_fraud_service.py ................                             [100%]
+
+================================ tests coverage ================================
+_______________ coverage: platform darwin, python 3.14.7-final-0 _______________
+
+Name                                           Stmts   Miss  Cover   Missing
+----------------------------------------------------------------------------
+app/__init__.py                                    0      0   100%
+app/analytics/__init__.py                          0      0   100%
+app/cli.py                                       179    108    40%   27, 37-38, 41, 50-77, 81-121, 125-151, 155-209, 213-230, 246-251, 258-264, 268-281, 285-310, 366-370
+app/database/__init__.py                           0      0   100%
+app/database/connection.py                         8      3    62%   10-14
+app/etl/__init__.py                                0      0   100%
+app/etl/frankfurter_client.py                     75     11    85%   64, 74, 101, 129-134, 146, 160, 186-192, 202
+app/etl/logging_config.py                         16     10    38%   11-31
+app/main.py                                        5      5     0%   2-10
+app/models/__init__.py                             0      0   100%
+app/models/account.py                             21      6    71%   11-12, 20-21, 29-30
+app/repositories/__init__.py                       0      0   100%
+app/repositories/account_repository.py            15      1    93%   39
+app/repositories/exchange_rate_repository.py      22      3    86%   94-96
+app/services/__init__.py                           0      0   100%
+app/services/account_service.py                   87     13    85%   81, 105-107, 141, 144, 201, 295-310
+app/services/exchange_rate_service.py             38      2    95%   23, 26
+app/services/fraud_service.py                     56      2    96%   142, 162
+----------------------------------------------------------------------------
+TOTAL                                            522    164    69%
+============================== 55 passed in 0.41s ==============================
+
+=== 3. FLAKE8 LINT CHECK (.venv/bin/python -m flake8 app tests scripts) ===
+Exit code: 0 (0 violations)

@@ -1,0 +1,222 @@
+=== 1. LIVE SYNTHETIC DATA SUMMARY (data/walletwise.db, read-only) ===
+Synthetic customers: 100
+Synthetic transactions: 1000
+Synthetic breakdown (type, status, count):
+  DEPOSIT      | FAILED   | 11
+  DEPOSIT      | SUCCESS  | 137
+  PAYMENT      | FAILED   | 113
+  PAYMENT      | SUCCESS  | 342
+  TRANSFER     | FAILED   | 50
+  TRANSFER     | SUCCESS  | 139
+  WITHDRAWAL   | FAILED   | 59
+  WITHDRAWAL   | SUCCESS  | 149
+
+=== 2. ISOLATED TEMP-DB SYNTHETIC IDEMPOTENCY TEST ===
+Database created successfully!
+Merchant seeding completed.
+(1, 'Amazon', 'E-COMMERCE')
+(2, 'Flipkart', 'E-COMMERCE')
+(3, 'Swiggy', 'FOOD')
+(4, 'Zomato', 'FOOD')
+(5, 'Uber', 'TRANSPORT')
+(6, 'Netflix', 'ENTERTAINMENT')
+(7, 'Reliance Digital', 'ELECTRONICS')
+(8, 'DMart', 'GROCERY')
+(9, 'BookMyShow', 'ENTERTAINMENT')
+(10, 'Myntra', 'FASHION')
+
+MERCHANT EXPANSION COMPLETED
+---------------------------------------------
+Total merchants: 25
+Payment records redistributed: 0
+Merchants used in synthetic payments: 0
+--- Run 1: generate_synthetic_data ---
+
+SYNTHETIC DATA GENERATION COMPLETED
+---------------------------------------------
+Synthetic customers: 100
+Synthetic accounts: 100
+New transactions: 1000
+Existing transactions skipped: 0
+Successful transactions: 778
+Failed transactions: 222
+Total synthetic transaction records: 1000
+--- Run 2: generate_synthetic_data (idempotency check) ---
+
+SYNTHETIC DATA GENERATION COMPLETED
+---------------------------------------------
+Synthetic customers: 100
+Synthetic accounts: 100
+New transactions: 0
+Existing transactions skipped: 1000
+Successful transactions: 0
+Failed transactions: 0
+Total synthetic transaction records: 1000
+
+=== 3. EXPORT TRANSACTIONS (python -m scripts.export_transactions) ===
+TRANSACTION EXPORT COMPLETED
+----------------------------------------
+Total records exported: 1007
+Total columns: 13
+Output file: /Users/vinit/Vinit/ITM/Python/Major Project/wallestwise/data/transactions_raw.csv
+
+TRANSACTIONS BY CURRENCY
+currency
+EUR       1
+GBP       1
+INR    1004
+USD       1
+
+DATASET PREVIEW
+ transaction_id external_reference transaction_type  source_account_id  destination_account_id  merchant_id merchant_name  amount_minor currency  exchange_rate  amount_inr_paise  status    transaction_date
+              1    WW-EC8DD6BF9232         TRANSFER                  1                     2.0          NaN           NaN         50000      INR            NaN             50000 SUCCESS 2026-12-04T19:34:37
+              2    WW-9B24522C3FD1          PAYMENT                  1                     NaN          1.0        Amazon         25000      INR            NaN             25000 SUCCESS 2026-12-04T19:40:25
+              3    WW-495579A6A6DA          DEPOSIT                  1                     NaN          NaN           NaN          1000      INR            NaN              1000 SUCCESS 2026-12-04T19:54:24
+              4    WW-2001EF4D9BAE       WITHDRAWAL                  1                     NaN          NaN           NaN           500      INR            NaN               500 SUCCESS 2026-12-04T19:54:39
+              5      WW-SYN-000001          PAYMENT                 30                     NaN          1.0        Amazon         72744      INR            NaN             72744 SUCCESS 2026-11-11T10:04:16
+
+DATASET INFORMATION
+<class 'pandas.DataFrame'>
+RangeIndex: 1007 entries, 0 to 1006
+Data columns (total 13 columns):
+ #   Column                  Non-Null Count  Dtype  
+---  ------                  --------------  -----  
+ 0   transaction_id          1007 non-null   int64  
+ 1   external_reference      1007 non-null   str    
+ 2   transaction_type        1007 non-null   str    
+ 3   source_account_id       1007 non-null   int64  
+ 4   destination_account_id  190 non-null    float64
+ 5   merchant_id             459 non-null    float64
+ 6   merchant_name           459 non-null    str    
+ 7   amount_minor            1007 non-null   int64  
+ 8   currency                1007 non-null   str    
+ 9   exchange_rate           3 non-null      float64
+ 10  amount_inr_paise        1007 non-null   int64  
+ 11  status                  1007 non-null   str    
+ 12  transaction_date        1007 non-null   str    
+dtypes: float64(3), int64(4), str(6)
+memory usage: 102.4 KB
+
+=== 4. DIRTY DATASET GENERATION (python -m scripts.create_dirty_dataset) ===
+DIRTY DATASET CREATED
+----------------------------------------
+Original records: 1007
+Dirty dataset records: 1007
+Output file: /Users/vinit/Vinit/ITM/Python/Major Project/wallestwise/data/transactions_dirty.csv
+
+DATA QUALITY CHECK
+----------------------------------------
+Duplicate transaction IDs: 5
+Negative amounts: 3
+
+Missing values by column:
+destination_account_id     817
+merchant_id                548
+merchant_name              548
+exchange_rate             1004
+status                       1
+transaction_date             1
+dtype: int64
+
+Currency values:
+currency
+INR      1000
+ INR        1
+Rs          1
+usd         1
+inr         1
+USD         1
+EUR         1
+GBP         1
+Name: count, dtype: int64
+
+Invalid dates will be handled in the cleaning stage.
+
+=== 5. DATA CLEANING WORKFLOW (python -m scripts.clean_transactions) ===
+STARTING DATA CLEANING
+==================================================
+Records before cleaning: 1007
+
+CLEANING RESULTS
+==================================================
+Duplicate transaction IDs: 5 removed
+Invalid or non-positive amounts: 3 removed
+Invalid currency codes: 0 removed
+Missing or invalid transaction status: 1 removed
+Missing transaction dates: 1 removed
+Invalid transaction dates: 1 removed
+Missing essential fields: 0 removed
+--------------------------------------------------
+Original records: 1007
+Clean records: 996
+Total records removed: 11
+
+Clean dataset: /Users/vinit/Vinit/ITM/Python/Major Project/wallestwise/data/transactions_clean.csv
+Cleaning report: /Users/vinit/Vinit/ITM/Python/Major Project/wallestwise/data/cleaning_report.csv
+
+CLEAN DATASET PREVIEW
+ transaction_id external_reference transaction_type  source_account_id  destination_account_id  merchant_id merchant_name  amount_minor currency  exchange_rate  amount_inr_paise  status    transaction_date currency_original conversion_status  transaction_year  transaction_month  transaction_day  transaction_hour transaction_date_only  is_successful
+              1    WW-EC8DD6BF9232         TRANSFER                  1                       2         <NA>           NaN         50000      INR           <NA>           50000.0 SUCCESS 2026-12-04 19:34:37               INR      NOT_REQUIRED              2026                 12                4                19            2026-12-04           True
+              2    WW-9B24522C3FD1          PAYMENT                  1                    <NA>            1        Amazon         25000      INR           <NA>           25000.0 SUCCESS 2026-12-04 19:40:25              INR       NOT_REQUIRED              2026                 12                4                19            2026-12-04           True
+              3    WW-495579A6A6DA          DEPOSIT                  1                    <NA>         <NA>           NaN          1000      INR           <NA>            1000.0 SUCCESS 2026-12-04 19:54:24               INR      NOT_REQUIRED              2026                 12                4                19            2026-12-04           True
+              4    WW-2001EF4D9BAE       WITHDRAWAL                  1                    <NA>         <NA>           NaN           500      INR           <NA>             500.0 SUCCESS 2026-12-04 19:54:39               INR      NOT_REQUIRED              2026                 12                4                19            2026-12-04           True
+              5      WW-SYN-000001          PAYMENT                 30                    <NA>            1        Amazon         72744      INR           <NA>           72744.0 SUCCESS 2026-11-11 10:04:16               INR      NOT_REQUIRED              2026                 11               11                10            2026-11-11           True
+
+CLEAN DATASET INFORMATION
+<class 'pandas.DataFrame'>
+RangeIndex: 996 entries, 0 to 995
+Data columns (total 21 columns):
+ #   Column                  Non-Null Count  Dtype         
+---  ------                  --------------  -----         
+ 0   transaction_id          996 non-null    Int64         
+ 1   external_reference      996 non-null    string        
+ 2   transaction_type        996 non-null    string        
+ 3   source_account_id       996 non-null    Int64         
+ 4   destination_account_id  189 non-null    Int64         
+ 5   merchant_id             450 non-null    Int64         
+ 6   merchant_name           450 non-null    str           
+ 7   amount_minor            996 non-null    Int64         
+ 8   currency                996 non-null    string        
+ 9   exchange_rate           3 non-null      Float64       
+ 10  amount_inr_paise        995 non-null    Float64       
+ 11  status                  996 non-null    string        
+ 12  transaction_date        996 non-null    datetime64[us]
+ 13  currency_original       996 non-null    str           
+ 14  conversion_status       996 non-null    str           
+ 15  transaction_year        996 non-null    int32         
+ 16  transaction_month       996 non-null    int32         
+ 17  transaction_day         996 non-null    int32         
+ 18  transaction_hour        996 non-null    int32         
+ 19  transaction_date_only   996 non-null    object        
+ 20  is_successful           996 non-null    boolean       
+dtypes: Float64(2), Int64(5), boolean(1), datetime64[us](1), int32(4), object(1), str(3), string(4)
+memory usage: 148.9+ KB
+
+TRANSACTION STATUS SUMMARY
+status
+FAILED     230
+SUCCESS    766
+
+TRANSACTION TYPE SUMMARY
+transaction_type
+DEPOSIT       149
+PAYMENT       450
+TRANSFER      189
+WITHDRAWAL    208
+
+=== 6. CLEANING REPORT (data/cleaning_report.csv) ===
+cleaning_step,records_removed,reason
+Duplicate transaction IDs,5,Kept the first occurrence of each transaction ID.
+Invalid or non-positive amounts,3,"Removed missing, invalid, zero and negative amounts."
+Invalid currency codes,0,Standardized known aliases and removed unsupported currencies.
+Missing or invalid transaction status,1,Removed records without a valid transaction status.
+Missing transaction dates,1,Removed transactions without a date.
+Invalid transaction dates,1,Removed dates that could not be converted to datetime.
+Missing essential fields,0,Removed records missing required transaction information.
+
+=== 7. FOREIGN & CURRENCY-CLEANED ROWS CHECK (data/transactions_clean.csv) ===
+ transaction_id external_reference currency currency_original  amount_minor  exchange_rate  amount_inr_paise conversion_status
+            411      WW-SYN-000407      USD               usd         25746            NaN               NaN      PENDING_RATE
+           1005    WW-FX-2026-0001      USD               USD          1000          92.25           92250.0         CONVERTED
+           1006    WW-FX-2026-0002      EUR               EUR           500         100.61           50305.0         CONVERTED
+           1007    WW-FX-2026-0003      GBP               GBP           500         120.56           60280.0         CONVERTED

@@ -1,0 +1,11 @@
+=== 1. LIVE DATABASE FRAUD ALERTS (data/walletwise.db, read-only) ===
+  (1, 2, 'HIGH_VALUE_PAYMENT', 'Successful payment reached or exceeded the configured threshold of ₹200.00.', 'MEDIUM', 'INVESTIGATING', '2026-12-04 14:15:38')
+
+=== 2. ISOLATED TEMP-DB FRAUD DETECTION, DUPLICATE PREVENTION & STATUS TRANSITIONS ===
+Created payment txn_id=1008, reference=WW-7E0D2C0A029C, amount=₹750.00
+First detection returned alert_id=2
+Second detection returned alert_id=2, alert count for txn_id=1008: 1
+Rejected invalid transition (OPEN -> RESOLVED): Cannot change alert status from OPEN to RESOLVED.
+Valid transition OPEN -> INVESTIGATING
+Valid transition INVESTIGATING -> RESOLVED
+Rejected terminal transition (RESOLVED -> DISMISSED): Cannot change alert status from RESOLVED to DISMISSED.

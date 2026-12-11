@@ -1,0 +1,156 @@
+=== 1. PANDAS MERCHANT ANALYSIS (python -m scripts.analyze_transactions) ===
+PANDAS MERCHANT ANALYSIS
+=================================================================
+Raw transaction records: 1007
+Successful merchant payments included: 346
+Unique merchants analyzed: 25
+Total successful payment value: ₹166,320.20
+
+TOP 20 MERCHANTS
+=================================================================
+ merchant_rank    merchant_name      category  transaction_count total_value_rupees share_percentage
+             1             Uber     TRANSPORT                 16          ₹9,416.09            5.66%
+             2 Reliance Digital   ELECTRONICS                 17          ₹8,835.26            5.31%
+             3      Apple Store   ELECTRONICS                 15          ₹8,140.70            4.89%
+             4            DMart       GROCERY                 16          ₹8,040.19            4.83%
+             5        BigBasket       GROCERY                 17          ₹7,883.47            4.74%
+             6              Ola     TRANSPORT                 13          ₹7,756.97            4.66%
+             7    Myntra Beauty       FASHION                 14          ₹7,558.55            4.54%
+             8           Amazon    E-COMMERCE                 17          ₹7,154.72            4.30%
+             9         Flipkart    E-COMMERCE                 16          ₹7,141.42            4.29%
+            10          Dominos          FOOD                 16          ₹6,735.68            4.05%
+            11        Pizza Hut          FOOD                 12          ₹6,733.43            4.05%
+            12           Rapido     TRANSPORT                 12          ₹6,425.24            3.86%
+            13            Udemy     EDUCATION                 14          ₹6,410.20            3.85%
+            14          Netflix ENTERTAINMENT                 14          ₹6,335.81            3.81%
+            15       BookMyShow ENTERTAINMENT                 10          ₹6,273.11            3.77%
+            16             Ajio       FASHION                 16          ₹6,221.59            3.74%
+            17      PVR Cinemas ENTERTAINMENT                 14          ₹6,177.29            3.71%
+            18      Sony Center   ELECTRONICS                 13          ₹6,055.45            3.64%
+            19           Swiggy          FOOD                 12          ₹5,634.14            3.39%
+            20           Zomato          FOOD                 12          ₹5,608.79            3.37%
+
+Top-20 share of total payment value: 84.50%
+
+Analysis saved to: /Users/vinit/Vinit/ITM/Python/Major Project/wallestwise/data/merchant_analysis.csv
+
+=== 2. SQL MERCHANT ANALYSIS & SQL-VS-PANDAS VALIDATION (python -m scripts.run_sql_analytics) ===
+SQL MERCHANT ANALYSIS
+=================================================================
+Merchants returned: 20
+Total successful payment value: ₹166,320.20
+
+TOP 20 MERCHANTS
+=================================================================
+ merchant_rank    merchant_name  transaction_count share_percentage total_value_rupees
+             1             Uber                 16            5.66%          ₹9,416.09
+             2 Reliance Digital                 17            5.31%          ₹8,835.26
+             3      Apple Store                 15            4.89%          ₹8,140.70
+             4            DMart                 16            4.83%          ₹8,040.19
+             5        BigBasket                 17            4.74%          ₹7,883.47
+             6              Ola                 13            4.66%          ₹7,756.97
+             7    Myntra Beauty                 14            4.54%          ₹7,558.55
+             8           Amazon                 17            4.30%          ₹7,154.72
+             9         Flipkart                 16            4.29%          ₹7,141.42
+            10          Dominos                 16            4.05%          ₹6,735.68
+            11        Pizza Hut                 12            4.05%          ₹6,733.43
+            12           Rapido                 12            3.86%          ₹6,425.24
+            13            Udemy                 14            3.85%          ₹6,410.20
+            14          Netflix                 14            3.81%          ₹6,335.81
+            15       BookMyShow                 10            3.77%          ₹6,273.11
+            16             Ajio                 16            3.74%          ₹6,221.59
+            17      PVR Cinemas                 14            3.71%          ₹6,177.29
+            18      Sony Center                 13            3.64%          ₹6,055.45
+            19           Swiggy                 12            3.39%          ₹5,634.14
+            20           Zomato                 12            3.37%          ₹5,608.79
+
+Top-20 share of total payment value: 84.50%
+
+PANDAS VS SQL VALIDATION
+=================================================================
+Same top 20 merchants: True
+Same transaction counts: True
+Same transaction values: True
+Same percentage shares: True
+SQL top-20 aggregate share: 84.50%
+Pandas top-20 aggregate share: 84.50%
+Same top-20 aggregate share: True
+
+SUCCESS: Pandas and SQL results match.
+
+=== 3. FULL 25-MERCHANT VIEW VERIFICATION (DENOMINATOR INCLUDES ALL MERCHANTS) ===
+ merchant_rank  merchant_id    merchant_name      category  transaction_count  total_value_paise  all_merchant_total_paise  share_percentage
+             1            5             Uber     TRANSPORT                 16             941609                  16632020          5.661423
+             2            7 Reliance Digital   ELECTRONICS                 17             883526                  16632020          5.312199
+             3           21      Apple Store   ELECTRONICS                 15             814070                  16632020          4.894595
+             4            8            DMart       GROCERY                 16             804019                  16632020          4.834163
+             5           13        BigBasket       GROCERY                 17             788347                  16632020          4.739935
+             6           16              Ola     TRANSPORT                 13             775697                  16632020          4.663877
+             7           20    Myntra Beauty       FASHION                 14             755855                  16632020          4.544577
+             8            1           Amazon    E-COMMERCE                 17             715472                  16632020          4.301775
+             9            2         Flipkart    E-COMMERCE                 16             714142                  16632020          4.293778
+            10           18          Dominos          FOOD                 16             673568                  16632020          4.049827
+            11           19        Pizza Hut          FOOD                 12             673343                  16632020          4.048474
+            12           17           Rapido     TRANSPORT                 12             642524                  16632020          3.863175
+            13           24            Udemy     EDUCATION                 14             641020                  16632020          3.854132
+            14            6          Netflix ENTERTAINMENT                 14             633581                  16632020          3.809405
+            15            9       BookMyShow ENTERTAINMENT                 10             627311                  16632020          3.771707
+            16           12             Ajio       FASHION                 16             622159                  16632020          3.740730
+            17           15      PVR Cinemas ENTERTAINMENT                 14             617729                  16632020          3.714095
+            18           22      Sony Center   ELECTRONICS                 13             605545                  16632020          3.640839
+            19            3           Swiggy          FOOD                 12             563414                  16632020          3.387526
+            20            4           Zomato          FOOD                 12             560879                  16632020          3.372284
+            21           14            Zepto       GROCERY                 11             545145                  16632020          3.277684
+            22           23         Coursera     EDUCATION                 12             540872                  16632020          3.251992
+            23           11            Croma   ELECTRONICS                 13             535697                  16632020          3.220878
+            24           10           Myntra       FASHION                 12             485862                  16632020          2.921245
+            25           25       MakeMyTrip        TRAVEL                 12             470634                  16632020          2.829686
+
+Total merchants in view: 25
+Sum of all 25 merchants total_value_paise: 16632020
+View all_merchant_total_paise denominator: 16632020
+Top 20 unrounded share_percentage sum: 84.498516% (84.50%)
+Ranks 21-25 unrounded share_percentage sum: 15.501484% (15.50%)
+
+=== 4. EXPLAIN QUERY PLAN BEFORE AND AFTER INDEX (python -m scripts.analyze_query_plan) ===
+QUERY PLAN BEFORE INDEXING
+======================================================================
+Step 9: SCAN t
+Step 17: SEARCH m USING INTEGER PRIMARY KEY (rowid=?)
+Step 20: USE TEMP B-TREE FOR GROUP BY
+Step 73: USE TEMP B-TREE FOR ORDER BY
+
+QUERY PLAN AFTER INDEXING
+======================================================================
+Step 9: SEARCH t USING COVERING INDEX idx_transactions_merchant_analytics (transaction_type=? AND status=?)
+Step 16: SEARCH m USING INTEGER PRIMARY KEY (rowid=?)
+Step 19: USE TEMP B-TREE FOR GROUP BY
+Step 72: USE TEMP B-TREE FOR ORDER BY
+
+INDEX VALIDATION
+======================================================================
+Index name: idx_transactions_merchant_analytics
+Index used before creation: False
+Index used after creation: True
+SUCCESS: SQLite selected the newly created analytics index.
+
+IMPORTANT
+======================================================================
+Index selection does not automatically prove that query execution became faster.
+
+=== 5. EXPLAIN QUERY PLAN ON VIEW v_merchant_transaction_analysis (WITH INDEX) ===
+  (2, 0, 0, 'CO-ROUTINE ranked_merchants')
+  (5, 2, 0, 'CO-ROUTINE (subquery-5)')
+  (8, 5, 0, 'CO-ROUTINE (subquery-6)')
+  (11, 8, 0, 'CO-ROUTINE (subquery-7)')
+  (13, 11, 0, 'CO-ROUTINE merchant_totals')
+  (20, 13, 50, 'SEARCH t USING COVERING INDEX idx_transactions_merchant_analytics (transaction_type=? AND status=?)')
+  (27, 13, 45, 'SEARCH m USING INTEGER PRIMARY KEY (rowid=?)')
+  (30, 13, 0, 'USE TEMP B-TREE FOR GROUP BY')
+  (80, 11, 82, 'SCAN merchant_totals')
+  (99, 8, 82, 'SCAN (subquery-7)')
+  (157, 8, 0, 'USE TEMP B-TREE FOR ORDER BY')
+  (178, 5, 82, 'SCAN (subquery-6)')
+  (233, 2, 82, 'SCAN (subquery-5)')
+  (311, 0, 82, 'SCAN ranked_merchants')
+  (336, 0, 0, 'USE TEMP B-TREE FOR ORDER BY')
