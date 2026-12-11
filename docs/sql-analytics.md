@@ -36,6 +36,9 @@ Verified totals across `data/walletwise.db`:
 - `Same percentage shares: True` (unrounded per-merchant share difference `< 1e-9`)
 - `Same top-20 aggregate share: True` (`84.50%` vs `84.50%`, exact difference `< 1e-9`)
 
+### Fresh-Clone Reproducibility Note
+Running `scripts.expand_merchants` **after** `scripts.generate_synthetic_data` (alongside `scripts.test_transfer` and `scripts.test_payment`, as documented in `README.md`) redistributes synthetic `PAYMENT` rows round-robin across all 25 merchants and reproduces the **84.50%** top-20 share (`₹166,320.15` on live Dec 11 Frankfurter rate `EUR/INR = 100.60` vs. `₹166,320.20` on Dec 4 cached rate `100.61`). Skipping post-generation redistribution (random 25-merchant selection) or omitting `test_payment` yields different valid distributions (`86.97%` and `84.48%`), with SQL and Pandas matching identically in all cases.
+
 ## 4. Index & `EXPLAIN QUERY PLAN` Analysis (`scripts/analyze_query_plan.py`)
 
 The script drops (if present) and recreates a composite covering index:

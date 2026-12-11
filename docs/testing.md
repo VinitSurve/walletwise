@@ -4,18 +4,18 @@ This document explains WalletWise's automated `pytest` test suite, isolation fix
 
 ## 1. Automated Test Suite (`tests/`)
 
-Configured via [`pytest.ini`](../pytest.ini) (`testpaths = tests`, `python_files = test_*.py`), the automated suite comprises **55 passing tests** across 8 test modules — all isolated from the production `data/walletwise.db` and external network calls:
+Configured via [`pytest.ini`](../pytest.ini) (`testpaths = tests`, `python_files = test_*.py`), the automated suite comprises **57 passing tests** across 8 test modules — all isolated from the production `data/walletwise.db` and external network calls:
 
 | Test File | Tests | Scope & Isolation Strategy |
 | :--- | :---: | :--- |
 | [`test_account_repository.py`](../tests/test_account_repository.py) | 3 | Polymorphic instantiation (`SavingsWallet`, `BusinessWallet`, `None`) using `wallet_db` `tmp_path` SQLite fixture |
-| [`test_account_service.py`](../tests/test_account_service.py) | 13 | Deposit, withdrawal, insufficient-balance guard, atomic transfer, rollback on `FROZEN` destination, same-account rejection, merchant payments, invalid integer/bool/float amount validation |
+| [`test_account_service.py`](../tests/test_account_service.py) | 14 | Customer/account CRUD lifecycle & deletion guards, deposit, withdrawal, insufficient-balance guard, atomic transfer, rollback on `FROZEN` destination, same-account rejection, merchant payments, invalid integer/bool/float amount validation |
 | [`test_fraud_service.py`](../tests/test_fraud_service.py) | 16 | High-value detection (`amount_inr_paise >= threshold`), duplicate alert prevention, non-qualifying transaction filtering, threshold/severity checks, valid & invalid state transitions, terminal state immutability |
 | [`test_foreign_transaction_etl.py`](../tests/test_foreign_transaction_etl.py) | 8 | CSV trimming/standardization, active-account FX import & debit, `FROZEN`/`CLOSED` account rejection, duplicate skipping without double-debit, insufficient-balance rollback, failed-row DB immutability, and batch continuation using shared in-memory production schema (`cache=shared`) and `FakeExchangeRateService` |
 | [`test_analytics.py`](../tests/test_analytics.py) | 1 | Regression test for SQL vs Pandas top-20 merchant aggregate share using unrounded ratios, all-25-merchant denominator, and exclusion of `FAILED`/non-`PAYMENT` records |
 | [`test_exchange_rate_service.py`](../tests/test_exchange_rate_service.py) | 11 | Mocked `FrankfurterClient` HTTP tests (Decimal JSON parsing, 503 retry backoff, timeout `FrankfurterAPIError`, 404/malformed/mismatch/negative rate errors, bad currency/date validation), `ExchangeRateService` `ROUND_HALF_UP` rounding, SQLite cache hit vs API fetch, `INR` internal rate |
 | [`test_clean_transactions.py`](../tests/test_clean_transactions.py) | 1 | End-to-end Pandas cleaning verification on `tmp_path` CSV covering duplicate IDs, negative amounts, currency aliases (`Rs`), `EUR`/`GBP`/`JPY` handling, converted vs unconverted FX (`CONVERTED` vs `PENDING_RATE`), missing/invalid dates, missing status, and engineered features |
-| [`test_cli.py`](../tests/test_cli.py) | 2 | Interactive CLI loop validation (`monkeypatch` on `builtins.input` and `wallet_db`): invalid menu option, non-numeric ID, $>2$ decimal amount rejection, valid deposit, clean exit (`0`), and graceful `EOFError` termination |
+| [`test_cli.py`](../tests/test_cli.py) | 3 | Interactive CLI loop validation (`monkeypatch` on `builtins.input` and `wallet_db`): invalid menu option, non-numeric ID, $>2$ decimal amount rejection, valid deposit, customer/account CRUD flows, clean exit (`0`), and graceful `EOFError` termination |
 
 ## 2. Running Tests & Linting
 
@@ -23,7 +23,7 @@ Configured via [`pytest.ini`](../pytest.ini) (`testpaths = tests`, `python_files
 # Run full test suite
 python3 -m pytest -v
 
-# Static code quality & style check (PEP 8 / pyflakes / mccabe)
+# Static code quality & style check (PEP 8 / pyflakes)
 python3 -m flake8 app tests scripts
 
 # Optional (requires pytest-cov): line-level coverage on app/
@@ -31,7 +31,7 @@ python3 -m pytest --cov=app --cov-report=term-missing
 ```
 
 Observed results:
-- **Pytest**: `55 passed`
+- **Pytest**: `57 passed`
 - **Flake8**: Exit code `0` (0 violations across `app/`, `tests/`, and `scripts/`)
 
 ## 3. Legacy Incremental Manual Verification Scripts (`scripts/test_*.py`)

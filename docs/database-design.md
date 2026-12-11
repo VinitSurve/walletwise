@@ -74,11 +74,11 @@ Enforces two composite table-level `CHECK` constraints:
 
 | Entity | Create | Read | Update | Delete |
 | :--- | :--- | :--- | :--- | :--- |
-| `customers` | Setup/seed scripts (`test_database.py`, `test_accounts.py`, `generate_synthetic_data.py`) | CLI Option 1 (`show_customers`) | Not exposed | Restricted (`ON DELETE RESTRICT`) |
-| `accounts` | Setup/synthetic scripts | CLI Option 2 (`show_accounts`), `get_account_by_id` | Balance updated atomically via deposit/withdraw/transfer/payment/ETL | Restricted (`ON DELETE RESTRICT`); lifecycle uses `status` (`FROZEN`/`CLOSED`) |
+| `customers` | CLI Option 10 (`create_customer`) & setup/seed scripts | CLI Option 1 (`show_customers`) | CLI Option 12 (`update_customer`) | CLI Option 14 (`delete_customer`, rejected if linked to accounts) |
+| `accounts` | CLI Option 11 (`create_account`) & setup/seed scripts | CLI Option 2 (`show_accounts`), `get_account_by_id` | Balance via Options 3–6/ETL; status via Option 13 (`ACTIVE`/`FROZEN`/`CLOSED`) | CLI Option 15 (`delete_account`, rejected if balance > 0 or transaction history exists) |
 | `merchants` | `seed_merchants.py`, `expand_merchants.py` | CLI Option 6 / `show_merchants` | Not exposed | Restricted by `transactions` FK |
 | `transactions` | `account_service` & `import_foreign_transactions.py` | CLI Option 7 (`show_transactions`), `v_merchant_transaction_analysis` | **Disallowed** (immutable financial ledger) | **Disallowed** (ledger integrity) |
 | `fraud_alerts` | `fraud_service.detect_high_value_payment` | CLI Option 8 (`show_fraud_alerts`), `get_all_alerts` | CLI Option 9 / `update_alert_status` (state-machine enforced) | **Disallowed** (audit integrity; uses `DISMISSED`/`RESOLVED`) |
 | `exchange_rates` / `etl_runs` | ETL scripts & `exchange_rate_repository` | `get_exchange_rate`, `etl_runs` SQL queries | `etl_runs` updated upon completion | `etl_run_items` cascades only with parent run |
 
-Financial ledger rows (`transactions`) and audit trails (`fraud_alerts`) are intentionally append-only/state-driven rather than arbitrarily editable or deletable.
+Financial ledger rows (`transactions`) and audit trails (`fraud_alerts`) are intentionally immutable/state-driven rather than arbitrarily editable or deletable. Customers and accounts with zero dependent ledger records can be safely deleted, while existing accounts with transaction history are protected by foreign-key checks and service validation.
