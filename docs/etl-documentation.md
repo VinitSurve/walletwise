@@ -30,11 +30,12 @@ flowchart TD
     NextRow --> Summary["UPDATE etl_runs (SUCCESS / PARTIAL / FAILED)"]
 ```
 
-## 2. Frankfurter API v2 Client (`app/etl/frankfurter_client.py`)
+## 2. Configuration & Frankfurter API v2 Client (`app/config.py`, `app/etl/frankfurter_client.py`)
 
+- **`.env` Configuration (`.env.example`)**: `app/config.py` loads optional `KEY=VALUE` settings from `.env` (`WALLETWISE_DB_PATH`, `FRANKFURTER_API_URL`, `FRANKFURTER_TIMEOUT_SECONDS`, `ETL_INPUT_CSV`) using Python's standard library, falling back cleanly to repository defaults when `.env` is absent. Frankfurter API v2 requires no API key.
 - **Endpoint**: `https://api.frankfurter.dev/v2/rate/{base}/{quote}?date={YYYY-MM-DD}`
 - **Headers**: `Accept: application/json`, `User-Agent: WalletWise/1.0`
-- **Timeout & Retries**: `REQUEST_TIMEOUT = 15` seconds, `MAX_ATTEMPTS = 3`, exponential backoff `sleep(2 ** (attempt - 1))` on `Timeout`, `ConnectionError`, and HTTP `RETRYABLE_STATUS_CODES = {429, 500, 502, 503, 504}`.
+- **Timeout & Retries**: `REQUEST_TIMEOUT = 15` seconds (configurable via `FRANKFURTER_TIMEOUT_SECONDS`), `MAX_ATTEMPTS = 3`, exponential backoff `sleep(2 ** (attempt - 1))` on `Timeout`, `ConnectionError`, and HTTP `RETRYABLE_STATUS_CODES = {429, 500, 502, 503, 504}`.
 - **Non-Retryable Failure**: HTTP 4xx (except 429), malformed JSON (`ValueError`), missing keys (`{"date", "base", "quote", "rate"}`), currency mismatch, invalid date, or non-finite/non-positive rates immediately raise `FrankfurterAPIError`.
 - **Precision Parsing**: `response.json(parse_float=Decimal)` avoids converting JSON float literals to IEEE-754 `float` before creating `Decimal`.
 

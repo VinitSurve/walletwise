@@ -1,6 +1,6 @@
 # System Architecture
 
-This document details WalletWise's layered module structure, runtime call flows, transaction boundaries, and OOP design choices.
+This document details WalletWise's layered module structure, runtime call flows, transaction boundaries, and OOP design choices. Designed for Case Study 13 (Variant C: a **Delhi-based** digital wallet targeting **15,000 customers** and **40,000 transactions/month**), the codebase separates configuration (`app/config.py` with `.env` support), presentation, services, repositories, and analytics cleanly.
 
 ## 1. Layered Component Responsibilities
 

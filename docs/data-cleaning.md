@@ -52,4 +52,5 @@ From the verified run on `data/transactions_raw.csv` (1,007 rows):
 - Input rows (`transactions_dirty.csv`): **1,007**
 - Total rows removed: **11** (`cleaning_report.csv`)
 - Output clean rows (`transactions_clean.csv`): **996** (`766` `SUCCESS`, `230` `FAILED`; `450` `PAYMENT`, `208` `WITHDRAWAL`, `189` `TRANSFER`, `149` `DEPOSIT`)
+- Engineered-column aggregations (`clean_transactions.py` prints `groupby` breakdowns over `conversion_status` — `NOT_REQUIRED: 992`, `CONVERTED: 3`, `PENDING_RATE: 1` — and `[transaction_year, transaction_month, is_successful]`).
 - FX preservation check: `WW-FX-2026-0001` (`USD`), `WW-FX-2026-0002` (`EUR`), `WW-FX-2026-0003` (`GBP`) retain their exact rates and `amount_inr_paise` with `conversion_status = CONVERTED`; dirty row `411` (`WW-SYN-000407`, mutated to `"usd"`) has `amount_inr_paise = NaN` and `conversion_status = PENDING_RATE`.

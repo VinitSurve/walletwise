@@ -1,6 +1,6 @@
 # WalletWise — Digital Wallet Ledger, Multi-Currency ETL & Merchant Analytics
 
-**Case Study 13 (Variant C):** Digital Wallet Transaction Monitoring System in Python & SQLite (MCA Semester I Major Project).
+**Case Study 13 (Variant C):** Digital Wallet Transaction Monitoring System in Python & SQLite (MCA Semester I Major Project — Delhi-based digital wallet scenario designed for a target scale of **15,000 customers** and **40,000 transactions/month**, demonstrated on a simulated dataset of **103 customers** and **1,007 transactions**).
 
 WalletWise simulates a digital wallet platform using integer minor units (paise/cents) and `decimal.Decimal` arithmetic (`ROUND_HALF_UP`). It combines a normalized SQLite ledger, OOP wallet inheritance, a menu-driven CLI with safe CRUD operations, rule-based fraud alert monitoring, synthetic data generation, Pandas data cleaning, historical Frankfurter exchange-rate ETL, and reconciled SQL/Pandas merchant analytics.
 
@@ -72,7 +72,18 @@ erDiagram
 
 ## 4. Database, OOP & CRUD Design
 
-- **Database & 3NF:** `schema.sql` creates 6 core tables (`customers`, `accounts`, `customer_accounts`, `merchants`, `transactions`, `fraud_alerts`); ETL migrations add `exchange_rates`, `etl_runs`, `etl_run_items`, and FX validation triggers. `customer_accounts` resolves many-to-many joint account ownership (`ON DELETE RESTRICT`). See [docs/database-design.md](docs/database-design.md).
+- **Database & 3NF:** `schema.sql` creates 6 core tables; ETL migrations add 3 supporting tables and FX triggers. `customer_accounts` resolves many-to-many joint account ownership (`ON DELETE RESTRICT`). See [docs/database-design.md](docs/database-design.md).
+  | Table | Justification |
+  | :--- | :--- |
+  | `customers` | Customer profile directory with unique `email` and `phone` |
+  | `accounts` | Wallet balances in integer paise (`SAVINGS`/`BUSINESS`, `balance_paise >= 0`, `ACTIVE`/`FROZEN`/`CLOSED`) |
+  | `customer_accounts` | Junction table supporting joint ownership between `customers` and `accounts` (`ON DELETE RESTRICT`) |
+  | `merchants` | Merchant master catalog (`merchant_name`, `category`) |
+  | `transactions` | Append-only ledger (`PAYMENT`, `TRANSFER`, `REFUND`, `DEPOSIT`, `WITHDRAWAL`) with FX & type checks |
+  | `fraud_alerts` | High-value payment monitoring alerts and investigation states |
+  | `exchange_rates` | Persistent historical FX rate cache preventing repeated Frankfurter API lookups |
+  | `etl_runs` | Batch execution metadata (`RUNNING`/`SUCCESS`/`PARTIAL`/`FAILED` and row totals) |
+  | `etl_run_items` | Row-level ETL outcome audit log (`IMPORTED`/`SKIPPED`/`FAILED`) |
 - **OOP Inheritance (`app/models/account.py` & `app/repositories/account_repository.py`):** `Account` defines `balance_paise`, `get_balance()`, and `display_details()`. `SavingsWallet` and `BusinessWallet` override `display_details()`. `get_account_by_id()` returns the matching subclass instance.
 - **CRUD & Ledger Integrity:**
   - **Customers & Accounts (CLI Options `1`, `2`, `10`–`15`):** Register customers, create `SAVINGS`/`BUSINESS` accounts, view customers/accounts, update customer contact info or account status (`ACTIVE`/`FROZEN`/`CLOSED`), and safely delete unused accounts/customers (blocked if any transactions, non-zero balance, or linked accounts exist).
@@ -91,31 +102,36 @@ walletwise/
 │   ├── models/account.py                    # Account, SavingsWallet, BusinessWallet
 │   ├── repositories/                        # Account & exchange-rate lookups
 │   ├── services/                            # account_service, exchange_rate_service, fraud_service
+│   ├── config.py                            # Optional .env loader & path/API defaults
 │   ├── cli.py & main.py                     # Menu-driven CLI (options 0-15)
+├── .env.example                             # Sample environment settings (no secrets)
 ├── data/{.gitkeep,foreign_transactions.csv} # Runtime DB & CSV outputs are gitignored
 ├── docs/                                    # Detailed technical documentation
 ├── evidence/                                # Captured outputs & requirement checklist
 ├── reports/                                 # 3-page academic report (MD + PDF)
 ├── scripts/                                 # DB init, migrations, seed, ETL, cleaning, analytics
-└── tests/                                   # 57 isolated pytest tests
+└── tests/                                   # 61 isolated pytest tests
 ```
 
 ---
 
 ## 6. Installation & Setup (macOS / zsh)
 
-No `.env` file or API key is required because Frankfurter API v2 is public and keyless.
+Optional configuration settings (`WALLETWISE_DB_PATH`, `FRANKFURTER_API_URL`, `FRANKFURTER_TIMEOUT_SECONDS`, `ETL_INPUT_CSV`) can be placed in `.env` (loaded automatically by `app/config.py`). Because Frankfurter API v2 is public and keyless, defaults work out of the box without creating `.env`.
 
 ```bash
 # 1. Clone repository
 git clone https://github.com/VinitSurve/walletwise.git
 cd walletwise
 
-# 2. Create and activate virtual environment
+# 2. Optional: customize settings via .env (never commit .env)
+cp .env.example .env
+
+# 3. Create and activate virtual environment
 python3 -m venv .venv
 source .venv/bin/activate
 
-# 3. Install pinned dependencies
+# 4. Install pinned dependencies
 python3 -m pip install -r requirements.txt
 ```
 
@@ -180,7 +196,7 @@ python3 -m flake8 app tests scripts
 
 Verified on the local project database (`data/walletwise.db`, captured in [`evidence/`](evidence/)) and tested end-to-end in a fresh virtual environment:
 
-- **Pytest & Flake8:** **57 passed** in `pytest -v`; **0 violations** from `flake8 app tests scripts`.
+- **Pytest & Flake8:** **61 passed** in `pytest -v`; **0 violations** from `flake8 app tests scripts`.
 - **Database State:** `103` customers, `102` accounts, `25` merchants, `1,007` transactions (`1,004` `INR`, `1` `USD`, `1` `EUR`, `1` `GBP`), `3` cached FX rates, `1` fraud alert, `2` ETL runs.
 - **Data Cleaning:** `1,007` raw/dirty rows → `996` clean rows (`11` removed: 5 duplicate IDs, 3 negative amounts, 1 missing status, 1 missing date, 1 invalid date `32-15-2026`; `EUR`/`GBP`/`USD` preserved).
 - **Merchant Analytics (`v_merchant_transaction_analysis` vs. Pandas):**

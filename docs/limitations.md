@@ -18,7 +18,9 @@ This document transparently records known design boundaries, assumptions, and re
 6. **Synthetic & CLI Scope**:
    - Customer and account Create/Read/Update/safe Delete are exposed in `app/cli.py` (Options `1`, `2`, `10`–`15`); deleting customers or accounts with linked accounts, non-zero balances, or existing transactions is intentionally blocked to protect ledger integrity. Merchant creation remains script-based (`seed_merchants.py`, `expand_merchants.py`).
    - `generate_synthetic_data.py` generates synthetic timestamps over `-30d` to `now`, so re-seeding a brand-new database on a different calendar date shifts transaction timestamps (while customer names, types, amounts, merchants, and statuses remain deterministic via `RANDOM_SEED = 2026`).
-7. **Small-Dataset Query Plan Evaluation**:
+7. **Variant C Target Workload vs. Academic Dataset & Query Plan Evaluation**:
+   - Case Study 13 (Variant C) describes a **Delhi-based** platform targeting **15,000 customers** and **40,000 transactions/month**. The current simulated academic dataset contains **103 customers**, **102 accounts**, and **1,007 transactions** (exceeding the 1,000-row minimum without fabricating 15,000 rows).
+   - While SQLite can store 40,000 rows/month (~480,000/year) for single-process workloads, high-concurrency production traffic at 15,000+ active users would require WAL concurrency tuning or migrating to a client-server database (e.g., PostgreSQL).
    - `analyze_query_plan.py` verifies SQLite's optimizer switch from `SCAN t` to `SEARCH t USING COVERING INDEX` via `EXPLAIN QUERY PLAN` on 1,007 rows; runtime latency benchmarking on large datasets has not been performed.
 
 ## 2. Future Improvements

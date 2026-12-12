@@ -1,13 +1,13 @@
 # WalletWise: Digital Wallet Ledger, Multi-Currency ETL, and Merchant Analytics Platform
 
-**Course:** MCA Semester I — Major Project  
+**Course:** MCA Semester I — Major Project (Case Study No. 13, Variant C)  
 **Platform:** Python 3.14, SQLite 3, Pandas, Requests, Pytest  
 
 ---
 
 ## 1. Abstract
 
-WalletWise is a modular digital wallet ledger and financial analytics application implemented in Python and SQLite. The system enforces database-level integrity through a normalized nine-table schema with `PRAGMA foreign_keys = ON`, `CHECK` constraints, and validation triggers; models wallet types through object-oriented inheritance (`Account`, `SavingsWallet`, `BusinessWallet`); and executes atomic deposits, withdrawals, peer-to-peer transfers, and merchant payments using integer minor units (paise) and `decimal.Decimal` arithmetic. Beyond core ledger operations, WalletWise integrates a reproducible 1,000-transaction synthetic dataset generator, a Pandas data-cleaning workflow with automated defect reporting, an idempotent foreign-currency (`USD`, `EUR`, `GBP`) ETL pipeline backed by the Frankfurter v2 historical exchange-rate API, rule-based high-value fraud alert lifecycle management, and cross-validated SQL/Pandas merchant analytics. Across automated validation, all **57 `pytest` tests** pass, `flake8` reports **0 violations**, and SQL and Pandas analytics reconcile identically across **346** successful merchant payments totaling **₹166,320.20** across **25** merchants.
+WalletWise is a modular digital wallet ledger and financial analytics application built for a Delhi-based wallet scenario targeting **15,000 customers** and **40,000 transactions/month** (demonstrated on a simulated dataset of **103 customers** and **1,007 transactions**). The system enforces database-level integrity through a normalized nine-table schema with `PRAGMA foreign_keys = ON`, `CHECK` constraints, and validation triggers; models wallet types through object-oriented inheritance (`Account`, `SavingsWallet`, `BusinessWallet`); and executes atomic deposits, withdrawals, peer-to-peer transfers, and merchant payments using integer minor units (paise) and `decimal.Decimal` arithmetic. Beyond core ledger operations, WalletWise integrates a reproducible 1,000-transaction synthetic dataset generator, a Pandas data-cleaning workflow with automated defect reporting, an idempotent foreign-currency (`USD`, `EUR`, `GBP`) ETL pipeline backed by the Frankfurter v2 historical exchange-rate API and `.env` configuration, rule-based high-value fraud alert lifecycle management, and cross-validated SQL/Pandas merchant analytics. Across automated validation, all **61 `pytest` tests** pass, `flake8` reports **0 violations**, and SQL and Pandas analytics reconcile identically across **346** successful merchant payments totaling **₹166,320.20** across **25** merchants.
 
 ---
 
@@ -97,7 +97,7 @@ To validate data-cleaning logic without modifying database truth, `scripts/creat
 
 ## 7. External API Integration and ETL
 
-`FrankfurterClient` retrieves historical rates from `https://api.frankfurter.dev/v2/rate/{base}/{quote}?date={YYYY-MM-DD}` with a 15s timeout, up to 3 attempts with exponential backoff (`1s`, `2s`) for HTTP `429`/`5xx`, `Timeout`, and `ConnectionError`, `parse_float=Decimal` JSON parsing, and strict payload validation. `ExchangeRateService` checks `exchange_rates` first and rounds converted INR amounts with `ROUND_HALF_UP`.
+`app/config.py` loads optional `.env` settings (`.env.example`: `WALLETWISE_DB_PATH`, `FRANKFURTER_API_URL`, `FRANKFURTER_TIMEOUT_SECONDS`, `ETL_INPUT_CSV`; Frankfurter v2 is keyless). `FrankfurterClient` retrieves historical rates from `https://api.frankfurter.dev/v2/rate/{base}/{quote}?date={YYYY-MM-DD}` with a 15s default timeout, up to 3 attempts with exponential backoff (`1s`, `2s`) for HTTP `429`/`5xx`, `Timeout`, and `ConnectionError`, `parse_float=Decimal` JSON parsing, and strict payload validation. `ExchangeRateService` checks `exchange_rates` first and rounds converted INR amounts with `ROUND_HALF_UP`.
 
 On `2026-12-01`, the ETL ingested three foreign-currency merchant payments to Amazon (Account `2`):
 
@@ -113,7 +113,7 @@ Each row executes inside `BEGIN IMMEDIATE` (verifying `ACTIVE` account status, s
 
 | Check | Scope | Result |
 | :--- | :--- | :--- |
-| `python3 -m pytest -v` | Repository, services, customer/account CRUD & deletion guards, fraud state machine, ETL batch/rollback/account-status, mocked Frankfurter retries/errors, Pandas cleaner, SQL/Pandas analytics, CLI invalid input | **57 passed** |
+| `python3 -m pytest -v` | Repository, services, customer/account CRUD & deletion guards, `.env` config, fraud state machine, ETL batch/rollback/account-status, mocked Frankfurter retries/errors, Pandas cleaner, SQL/Pandas analytics, CLI invalid input | **61 passed** |
 | `python3 -m flake8 app tests scripts` | PEP 8 style, unused imports, and syntax checks | **Exit 0 (0 violations)** |
 | Live Frankfurter API & ETL idempotency | `test_frankfurter_client.py` + isolated Run 1 / Run 2 ETL | Run 1: `3 imported`; Run 2: `3 skipped`, balance unchanged |
 | Constraint & Migration verification | Isolated temp DB pass 1 & pass 2 | All FK, `ON DELETE RESTRICT`, `CHECK`, and FX trigger violations rejected; migrations idempotent |
@@ -124,6 +124,6 @@ Each row executes inside `BEGIN IMMEDIATE` (verifying `ACTIVE` account status, s
 
 WalletWise demonstrates an end-to-end financial ledger and analytics pipeline combining normalized SQLite storage, Python OOP, Pandas cleaning, external REST ETL, and SQL window analytics.
 
-**Implemented vs. Future Work:** All core wallet operations, customer/account CLI CRUD with ledger-protection guards, DB constraints/triggers, OOP models, synthetic data generation, Pandas cleaning, Frankfurter ETL with audit logging, fraud alert detection/transitions, SQL/Pandas analytics reconciliation, and 57 automated tests are **implemented and verified**. Current **limitations** include single-currency (`INR`) wallet balances, two-decimal minor-unit currency assumptions, `REAL` rate storage, explicit (non-automatic) fraud detection invocation, script-based merchant setup, and lack of large-scale query latency benchmarks. **Future work** includes automated fraud hooks, CLI merchant/joint-link actions, multi-exponent ISO-4217 support, and 100k+ row benchmarking.
+**Implemented vs. Future Work:** All core wallet operations, customer/account CLI CRUD with ledger-protection guards, `.env` configuration, DB constraints/triggers, OOP models, synthetic data generation, Pandas cleaning, Frankfurter ETL with audit logging, fraud alert detection/transitions, SQL/Pandas analytics reconciliation, and 61 automated tests are **implemented and verified**. Current **limitations** include the simulated academic dataset size (`103` customers, `1,007` transactions) vs. the Delhi business target (`15,000` customers, `40,000` txns/month—high-concurrency production would outgrow single-writer SQLite), `INR`-only wallet balances, two-decimal currency assumptions, `REAL` rate storage, explicit fraud invocation, script-based merchant setup, and lack of large-scale timing benchmarks. **Future work** includes automated fraud hooks, CLI merchant/joint-link actions, multi-exponent ISO-4217 support, and PostgreSQL/100k+ row benchmarking.
 
 **AI Assistance Disclosure:** AI coding/documentation tools assisted with code audit, unit test expansion, report/documentation drafting, and PDF formatting; all code, SQL, ETL runs, `pytest`, and `flake8` outputs were verified directly against the repository.

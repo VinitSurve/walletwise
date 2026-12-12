@@ -204,6 +204,19 @@ PAYMENT       450
 TRANSFER      189
 WITHDRAWAL    208
 
+FX CONVERSION STATUS SUMMARY
+conversion_status
+CONVERTED         3
+NOT_REQUIRED    992
+PENDING_RATE      1
+
+MONTHLY SUCCESSFUL VS FAILED SUMMARY
+transaction_year  transaction_month  is_successful
+2026              11                 False            194
+                                     True             671
+                  12                 False             36
+                                     True              95
+
 === 6. CLEANING REPORT (data/cleaning_report.csv) ===
 cleaning_step,records_removed,reason
 Duplicate transaction IDs,5,Kept the first occurrence of each transaction ID.

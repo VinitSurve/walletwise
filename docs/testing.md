@@ -4,7 +4,7 @@ This document explains WalletWise's automated `pytest` test suite, isolation fix
 
 ## 1. Automated Test Suite (`tests/`)
 
-Configured via [`pytest.ini`](../pytest.ini) (`testpaths = tests`, `python_files = test_*.py`), the automated suite comprises **57 passing tests** across 8 test modules — all isolated from the production `data/walletwise.db` and external network calls:
+Configured via [`pytest.ini`](../pytest.ini) (`testpaths = tests`, `python_files = test_*.py`), the automated suite comprises **61 passing tests** across 9 test modules — all isolated from the production `data/walletwise.db` and external network calls:
 
 | Test File | Tests | Scope & Isolation Strategy |
 | :--- | :---: | :--- |
@@ -16,6 +16,7 @@ Configured via [`pytest.ini`](../pytest.ini) (`testpaths = tests`, `python_files
 | [`test_exchange_rate_service.py`](../tests/test_exchange_rate_service.py) | 11 | Mocked `FrankfurterClient` HTTP tests (Decimal JSON parsing, 503 retry backoff, timeout `FrankfurterAPIError`, 404/malformed/mismatch/negative rate errors, bad currency/date validation), `ExchangeRateService` `ROUND_HALF_UP` rounding, SQLite cache hit vs API fetch, `INR` internal rate |
 | [`test_clean_transactions.py`](../tests/test_clean_transactions.py) | 1 | End-to-end Pandas cleaning verification on `tmp_path` CSV covering duplicate IDs, negative amounts, currency aliases (`Rs`), `EUR`/`GBP`/`JPY` handling, converted vs unconverted FX (`CONVERTED` vs `PENDING_RATE`), missing/invalid dates, missing status, and engineered features |
 | [`test_cli.py`](../tests/test_cli.py) | 3 | Interactive CLI loop validation (`monkeypatch` on `builtins.input` and `wallet_db`): invalid menu option, non-numeric ID, $>2$ decimal amount rejection, valid deposit, customer/account CRUD flows, clean exit (`0`), and graceful `EOFError` termination |
+| [`test_config.py`](../tests/test_config.py) | 4 | Standard-library `.env` loader (`load_env_file`), unset-only precedence, missing `.env` fallback, and positive integer validation |
 
 ## 2. Running Tests & Linting
 
@@ -31,7 +32,7 @@ python3 -m pytest --cov=app --cov-report=term-missing
 ```
 
 Observed results:
-- **Pytest**: `57 passed`
+- **Pytest**: `61 passed`
 - **Flake8**: Exit code `0` (0 violations across `app/`, `tests/`, and `scripts/`)
 
 ## 3. Legacy Incremental Manual Verification Scripts (`scripts/test_*.py`)
