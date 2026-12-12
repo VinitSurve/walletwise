@@ -1,9 +1,7 @@
 import sqlite3
-from pathlib import Path
 
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
+from app.config import DATABASE_PATH, PROJECT_ROOT
 
-DATABASE_PATH = PROJECT_ROOT / "data" / "walletwise.db"
 SCHEMA_PATH = PROJECT_ROOT / "app" / "database" / "schema.sql"
 
 

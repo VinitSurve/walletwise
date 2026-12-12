@@ -1,15 +1,13 @@
 
-from pathlib import Path
-
 import pandas as pd
 
+from app.config import ETL_INPUT_CSV
 from app.database.connection import get_connection
 from app.etl.logging_config import configure_etl_logging
 from app.services.exchange_rate_service import ExchangeRateService
 
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
-INPUT_FILE = PROJECT_ROOT / "data" / "foreign_transactions.csv"
+INPUT_FILE = ETL_INPUT_CSV
 
 REQUIRED_COLUMNS = {
     "external_reference",

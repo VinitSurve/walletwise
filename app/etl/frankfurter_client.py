@@ -5,11 +5,16 @@ from time import sleep
 
 import requests
 
+from app.config import (
+    FRANKFURTER_API_URL,
+    FRANKFURTER_TIMEOUT_SECONDS,
+)
 
-API_BASE_URL = "https://api.frankfurter.dev/v2"
+
+API_BASE_URL = FRANKFURTER_API_URL
 
 MAX_ATTEMPTS = 3
-REQUEST_TIMEOUT = 15
+REQUEST_TIMEOUT = FRANKFURTER_TIMEOUT_SECONDS
 
 RETRYABLE_STATUS_CODES = {
     429,

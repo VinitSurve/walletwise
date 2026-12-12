@@ -393,6 +393,22 @@ def clean_transactions():
         .to_string()
     )
 
+    print("\nFX CONVERSION STATUS SUMMARY")
+    print(
+        dataframe.groupby("conversion_status")
+        .size()
+        .to_string()
+    )
+
+    print("\nMONTHLY SUCCESSFUL VS FAILED SUMMARY")
+    print(
+        dataframe.groupby(
+            ["transaction_year", "transaction_month", "is_successful"]
+        )
+        .size()
+        .to_string()
+    )
+
 
 if __name__ == "__main__":
     clean_transactions()
